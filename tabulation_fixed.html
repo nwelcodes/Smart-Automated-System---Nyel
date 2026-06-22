@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tabulation View</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='tabulation-print.css') }}" media="print">
+    <style type="text/css">
+/* Additional styles for tabulation-specific elements */
+.toggle-btn {
+    transition: all 0.3s ease;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.toggle-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+}
+
+.assigned-judges-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.assigned-judges-toggle {
+    border: 2px solid #93c5fd;
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3);
+    min-width: 150px;
+    padding: 8px 18px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+
+.assigned-judges-toggle:hover {
+    border-color: #bfdbfe;
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.45);
+    color: #ffffff;
+    filter: brightness(1.08);
+}
+
+.assigned-judges-toggle:focus-visible {
+    outline: 3px solid #1d4ed8;
+    outline-offset: 2px;
+}
+
+.assigned-judges-toggle[data-collapsed="true"] {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    border-color: #fde68a;
+    box-shadow: 0 6px 16px rgba(217, 119, 6, 0.35);
+    color: #ffffff;
+}
+
+.judge-scores {
+    display: none;
+    animation: fadeIn 0.3s ease;
+}
+
+.judge-scores.show {
+    display: block;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .table-card table th,
+    .table-card table td {
+        padding: 8px 6px;
+        font-size: 12px;
+    }
+
+    .assigned-judges-toggle {
+        width: 100%;
+    }
+
+    .judge-scores table th,
+    .judge-scores table td {
+        padding: 8px 4px;
+        font-size: 11px;
+    }
+}
+
+</style>
+</head>
+<body>
+<div class="dashboard">
+    <!-- Header -->
+    <div class="header">
+        <div class="header-left">
+            <div class="profile">{{ current_user.name }} ({{ current_user.role | title }})</div>
+        </div>
+        <div class="header-center"></div>
+        <div class="header-right">
+           Smart Automated Tabulation System
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="links">
+            <a href="{{ url_for('admin_dashboard') }}">Back to Dashboard</a>
+        </div>
+        <a href="{{ url_for('logout') }}" class="logout">Logout</a>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main">
+        <h1>Tabulation View</h1>
+
+        {% if events and not selected_event %}
+            <div class="event-selection-card">
+                <h2>Select On-Going Event</h2>
+                <form method="GET" action="{{ url_for('view_tabulation') }}">
+                        <select name="event_id" onchange="this.form.submit()">
+                            <option value="">Select an Event</option>
+                            {% for event in events %}
+                                <option value="{{ event.id }}">{{ event.title }}</option>
+                            {% endfor %}
+                        </select>
+                </form>
+            </div>
+        {% elif selected_event %}
+        {% if current_user.role != 'admin' %}
+        <!-- Print Button -->
+        <div style="margin-bottom: 20px; display: flex; gap: 10px;">
+            <button onclick="window.print()" class="btn btn-primary" style="background: linear-gradient(135deg, #3498db, #2980b9); color: white; padding: 12px 24px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);">
+                Print Tabulation
+            </button>
+        </div>
+        {% endif %}
+
+        <!-- Scores Display Card -->
+        <div class="table-card">
+            <h2>Scores for {{ selected_event.title }}</h2>
+
+            {% if awaiting_finalization %}
+                <div class="alert alert-warning">
+                    <strong>⚠️ Partial scores shown (real-time monitoring mode)</strong>
+                </div>
+            {% endif %}
+
+            <div style="overflow-x: auto;">
+                <table class="table-card" style="margin: 0; box-shadow: none; border: none; padding: 0;">
+                    <thead>
+                        <tr>
+                            <th class="print-col-1">Rank</th>
+                            <th class="print-col-2">Name</th>
+                            <th class="print-col-3">Team</th>
+                            <th class="print-col-4">Number</th>
+                            <th class="print-col-5">Average Score</th>
+                            <th class="print-col-6">Judge Scores</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in tabulation %}
+                            <tr class="contestant-row" style="--contestant-color: {{ c.color }};">
+                                <td class="print-col-1" style="font-weight: 700; font-size: 16px;">{{ c.rank_label or loop.index }}</td>
+                                <td class="print-col-2" style="font-weight: 600;">{{ c.name }}</td>
+                                <td class="print-col-3">{{ c.team_name }}</td>
+                                <td class="print-col-4" style="font-weight: 600;">{{ c.contestant_number }}</td>
+                                <td class="print-col-5" style="font-weight: 700; font-size: 16px;">
+                                    {% if c.average_score is not none %}
+                                        {{ "%.2f"|format(c.average_score) }}
+                                    {% else %}
+                                        <span style="color: #ffcc00;">⏳ Waiting...</span>
+                                    {% endif %}
+                                </td>
+                                <td class="print-col-6">
+                                    <button class="btn btn-info btn-sm toggle-btn judge-toggle" data-contestant-id="{{ c.id }}" id="toggle-{{ c.id }}">
+                                        View Scores
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr id="judge-row-{{ c.id }}" style="display: none; background: #f8fafc;">
+                                <td colspan="6" style="padding: 0;">
+                                    <div class="judge-scores" id="judge-scores-{{ c.id }}" style="margin: 15px; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); border: 2px solid #e0e7ff;">
+                                        <h4 style="margin-bottom: 15px; color: #374151; font-weight: 700;">Detailed Judge Scores</h4>
+                                        <div style="overflow-x: auto;">
+                                            <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                                                <thead>
+                                                    <tr style="background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 100%); border-bottom: 2px solid #e0e7ff;">
+                                                        <th style="padding: 12px; text-align: left; font-weight: 700; color: #374151; min-width: 140px;">Judge's Name</th>
+                                                        {% for criterion in criteria %}
+                                                        <th style="padding: 12px; text-align: center; font-weight: 700; color: #374151; min-width: 80px;">{{ criterion.name }}</th>
+                                                        {% endfor %}
+                                                        <th style="padding: 12px; text-align: center; font-weight: 700; color: #374151; min-width: 80px;">Total</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for judge_id, score_data in c.judge_scores.items() %}
+                                                    <tr style="border-bottom: 1px solid #e5e7eb; transition: background 0.2s ease;">
+                                                        <td style="padding: 12px; font-weight: 600; color: #1f2937;">{{ score_data.judge_name }}</td>
+                                                        {% for criterion in criteria %}
+                                                        <td style="padding: 12px; text-align: center; font-weight: 700; color: #3b82f6; font-size: 14px;">
+                                                            {{ score_data.criteria_scores.get(criterion.name, '-') }}
+                                                        </td>
+                                                        {% endfor %}
+                                                        <td style="padding: 12px; text-align: center; font-weight: 700; color: #10b981; font-size: 16px; background: #d1fae5; border-radius: 6px;">
+                                                            {{ "%.2f"|format(score_data.total_score) }}
+                                                        </td>
+                                                    </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="table-card" style="margin-top: 16px;">
+            <div class="assigned-judges-header">
+                <h2 style="margin: 0;">Assigned Judges ({{ event_judges|length }})</h2>
+                {% if current_user.role == 'admin' and event_judges %}
+                <button
+                    type="button"
+                    id="toggle-assigned-judges-btn"
+                    class="btn btn-sm toggle-btn assigned-judges-toggle"
+                    onclick="toggleAssignedJudges()"
+                    aria-controls="assigned-judges-content"
+                    aria-expanded="false"
+                    data-collapsed="true"
+                >
+                    Show Judges
+                </button>
+                {% endif %}
+            </div>
+            {% if event_judges %}
+                <div id="assigned-judges-content" style="overflow-x: auto; {% if current_user.role == 'admin' %}display: none;{% endif %}">
+                    <table class="table-card" style="margin: 0; box-shadow: none; border: none; padding: 0;">
+                        <thead>
+                            <tr>
+                                <th style="min-width: 240px;">Judge Name</th>
+                                <th style="text-align: center; min-width: 120px;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for judge in event_judges %}
+                                <tr>
+                                    <td style="font-weight: 600;">{{ judge.name }}</td>
+                                    <td style="text-align: center;">
+                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; background: #dcfce7; color: #166534; font-weight: 700; font-size: 12px;">Assigned</span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="alert alert-warning">
+                    No judges are assigned to this event yet.
+                </div>
+            {% endif %}
+        </div>
+        {% else %}
+            <div class="event-selection-card">
+                <h2>No on-going events available</h2>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Delegated event listener for judge toggle buttons to avoid Jinja in onclick
+    document.addEventListener('click', function(e) {
+        if (e.target.matches('.judge-toggle')) {
+            const contestantId = e.target.getAttribute('data-contestant-id');
+            if (contestantId) {
+                toggleJudgeScores(contestantId);
+            }
+        }
+    });
+
+    // Toggle assigned judges
+    const toggleBtn = document.getElementById('toggle-assigned-judges-btn');
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', toggleAssignedJudges);
+    }
+});
+
+function toggleJudgeScores(contestantId) {
+    const toggleBtn = document.getElementById('toggle-' + contestantId);
+    const judgeRow = document.getElementById('judge-row-' + contestantId);
+    const judgeScores = document.getElementById('judge-scores-' + contestantId);
+
+    const isHidden = judgeRow.style.display === 'none' || getComputedStyle(judgeRow).display === 'none';
+
+    if (isHidden) {
+        judgeRow.style.display = 'table-row';
+        judgeScores.classList.add('show');
+        toggleBtn.innerHTML = 'Hide Scores';
+        toggleBtn.classList.remove('btn-info');
+        toggleBtn.classList.add('btn-warning');
+    } else {
+        judgeRow.style.display = 'none';
+        judgeScores.classList.remove('show');
+        toggleBtn.innerHTML = 'View Scores';
+        toggleBtn.classList.remove('btn-warning');
+        toggleBtn.classList.add('btn-info');
+    }
+}
+
+function toggleAssignedJudges() {
+    const content = document.getElementById('assigned-judges-content');
+    const button = document.getElementById('toggle-assigned-judges-btn');
+
+    if (!content || !button) {
+        return;
+    }
+
+    const isHidden = content.style.display === 'none' || getComputedStyle(content).display === 'none';
+    if (isHidden) {
+        content.style.display = 'block';
+        button.textContent = 'Hide Judges';
+        button.setAttribute('aria-expanded', 'true');
+        button.dataset.collapsed = 'false';
+    } else {
+        content.style.display = 'none';
+        button.textContent = 'Show Judges';
+        button.setAttribute('aria-expanded', 'false');
+        button.dataset.collapsed = 'true';
+    }
+}
+
+// Print handlers
+window.addEventListener('beforeprint', function() {
+    const allJudgeRows = document.querySelectorAll('[id^="judge-row-"]');
+    allJudgeRows.forEach(row => {
+        row.style.display = 'table-row';
+        const id = row.id.replace('judge-row-', '');
+        const judgeScores = document.getElementById('judge-scores-' + id);
+        if (judgeScores) {
+            judgeScores.classList.add('show');
+        }
+        const toggleBtn = document.getElementById('toggle-' + id);
+        if (toggleBtn) {
+            toggleBtn.style.display = 'none';
+        }
+    });
+});
+
+window.addEventListener('afterprint', function() {
+    const allJudgeRows = document.querySelectorAll('[id^="judge-row-"]');
+    allJudgeRows.forEach(row => {
+        row.style.display = 'none';
+        const id = row.id.replace('judge-row-', '');
+        const judgeScores = document.getElementById('judge-scores-' + id);
+        if (judgeScores) {
+            judgeScores.classList.remove('show');
+        }
+        const toggleBtn = document.getElementById('toggle-' + id);
+        if (toggleBtn) {
+            toggleBtn.style.display = 'inline-block';
+            toggleBtn.innerHTML = 'View Scores';
+            toggleBtn.classList.remove('btn-warning');
+            toggleBtn.classList.add('btn-info');
+        }
+    });
+});
+</script>
+</body>
+</html>

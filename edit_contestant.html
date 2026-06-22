@@ -1,0 +1,383 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Contestant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body.edit-contestant-page .sidebar .links a,
+        body.edit-contestant-page .sidebar .logout {
+            justify-content: flex-start;
+            text-align: left;
+            gap: 12px;
+            padding-left: 14px;
+        }
+
+        body.edit-contestant-page .sidebar .links a i,
+        body.edit-contestant-page .sidebar .logout i {
+            width: 18px;
+            min-width: 18px;
+            text-align: center;
+            font-size: 14px;
+            margin-right: 2px;
+        }
+
+        .form-wrapper {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            margin-bottom: 40px;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .form-header {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .form-header h2 {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 24px;
+            font-weight: 700;
+            margin: 0 0 6px 0;
+        }
+        
+        .form-header p {
+            color: #64748b;
+            font-size: 12px;
+            margin: 0;
+        }
+        
+        .form-section {
+            margin-bottom: 24px;
+        }
+        
+        .section-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #3b82f6;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 14px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e0e7ff;
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 6px;
+            font-size: 13px;
+            letter-spacing: 0.3px;
+        }
+        
+        .form-group label .required {
+            color: #ef4444;
+            margin-left: 4px;
+        }
+        
+        .form-group input[type="text"],
+        .form-group input[type="number"],
+        .form-group input[type="email"],
+        .form-group input[type="file"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e0e7ff;
+            border-radius: 10px;
+            font-size: 13px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            background: #f8fafc;
+            color: #1f2937;
+        }
+        
+        .form-group input[type="text"]:focus,
+        .form-group input[type="number"]:focus,
+        .form-group input[type="email"]:focus,
+        .form-group input[type="file"]:focus {
+            outline: none;
+            border-color: #3b82f6;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .form-group input[type="color"] {
+            width: 80px;
+            height: 50px;
+            border: 2px solid #e0e7ff;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .form-group input[type="color"]:hover {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .color-picker-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .color-value {
+            font-size: 13px;
+            color: #6b7280;
+            font-weight: 500;
+            font-family: 'Courier New', monospace;
+            background: #f3f4f6;
+            padding: 8px 10px;
+            border-radius: 6px;
+            min-width: 80px;
+            text-align: center;
+        }
+        
+        .picture-preview {
+            margin-top: 12px;
+        }
+        
+        .picture-preview img {
+            max-width: 150px;
+            max-height: 150px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border: 2px solid #e0e7ff;
+        }
+        
+        .file-help {
+            color: #9ca3af;
+            margin-top: 4px;
+            display: block;
+            font-size: 11px;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 30px;
+            justify-content: center;
+        }
+        
+        .btn-submit {
+            padding: 10px 28px;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+        
+        .btn-submit:hover {
+            box-shadow: 0 8px 24px rgba(59, 130, 246, 0.4);
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+        
+        .btn-cancel {
+            padding: 10px 28px;
+            background: #f3f4f6;
+            color: #374151;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s ease;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+        
+        .btn-cancel:hover {
+            background: #e5e7eb;
+            border-color: #d1d5db;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="edit-contestant-page">
+    <div class="dashboard">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-left">
+                <div class="profile">{{ current_user.name }} ({{ current_user.role | title }})</div>
+            </div>
+            <div class="header-center"></div>
+            <div class="header-right">
+                Smart Automated Tabulation System
+            </div>
+        </div>
+        
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="links">
+                <a href="{{ url_for('admin_dashboard') }}"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                <a href="{{ url_for('manage_contestants') }}"><i class="fas fa-users"></i> Manage Contestants</a>
+                <a href="{{ url_for('manage_events') }}"><i class="fas fa-calendar-alt"></i> Manage Events</a>
+                <a href="{{ url_for('view_tabulation') }}"><i class="fas fa-chart-bar"></i> View Tabulation</a>
+                <a href="{{ url_for('create_account') }}"><i class="fas fa-user-plus"></i> Create Account</a>
+                <a href="{{ url_for('change_password') }}"><i class="fas fa-key"></i> Change Password</a>
+            </div>
+            <a href="{{ url_for('logout') }}" class="logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main">
+            <h1>Edit Contestant</h1>
+            
+            <div class="form-wrapper">
+                <div class="form-header">
+                    <h2>Update Contestant Information</h2>
+                    <p>Modify contestant details below</p>
+                </div>
+                
+                <form action="{{ url_for('edit_contestant', contestant_id=contestant.id) }}" method="post" enctype="multipart/form-data">
+                    <!-- Basic Information Section -->
+                    <div class="form-section">
+                        <div class="section-title">Basic Information</div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="name">
+                                    Contestant Name
+                                    <span class="required">*</span>
+                                </label>
+                                <input type="text" id="name" name="name" value="{{ contestant.name }}" placeholder="Full Name" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="contestant_number">
+                                    Contestant Number
+                                    <span class="required">*</span>
+                                </label>
+                                <input type="text" id="contestant_number" name="contestant_number" value="{{ contestant.contestant_number }}" placeholder="e.g., 001" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="team_name">
+                                    Team Name
+                                    <span class="required">*</span>
+                                </label>
+                                <input type="text" id="team_name" name="team_name" value="{{ contestant.team_name }}" placeholder="Your Team" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="age">
+                                    Age
+                                    <span class="required">*</span>
+                                </label>
+                                <input type="number" id="age" name="age" value="{{ contestant.age }}" placeholder="Age" min="1" max="150" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Additional Details Section -->
+                    <div class="form-section">
+                        <div class="section-title">Additional Details</div>
+                        
+                        <div class="form-group">
+                            <label for="motto">Motto</label>
+                            <input type="text" id="motto" name="motto" value="{{ contestant.motto or '' }}" placeholder="Enter your motto or tagline">
+                        </div>
+                    </div>
+                    
+                    <!-- Appearance Section -->
+                    <div class="form-section">
+                        <div class="section-title">Appearance</div>
+                        
+                        <div class="form-group">
+                            <label for="color">
+                                Brand Color
+                                <span class="required">*</span>
+                            </label>
+                            <div class="color-picker-wrapper">
+                                <input type="color" id="color" name="color" value="{{ contestant.color or '#3b82f6' }}" required>
+                                <span class="color-value" id="color-value">{{ (contestant.color or '#3b82f6').upper() }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Picture Section -->
+                    <div class="form-section">
+                        <div class="section-title">Picture</div>
+                        
+                        <div class="form-group">
+                            <label for="picture">Upload Picture</label>
+                            <input type="file" id="picture" name="picture" accept="image/*">
+                            <span class="file-help">JPG, PNG or GIF (Max 5MB)</span>
+                            <input type="hidden" name="existing_picture" value="{{ contestant.picture }}">
+                            
+                            {% if contestant.picture %}
+                                <div class="picture-preview">
+                                    <p style="color: #6b7280; font-size: 12px; margin-bottom: 8px;">Current Picture:</p>
+                                    <img src="{{ url_for('static', filename='uploads/' + contestant.picture) }}" alt="Current Picture">
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Form Actions -->
+                    <div class="form-actions">
+                        <button type="submit" class="btn-submit">Update Contestant</button>
+                        <a href="{{ url_for('manage_contestants') }}" class="btn-cancel">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const colorInput = document.getElementById('color');
+        const colorValue = document.getElementById('color-value');
+        
+        if (colorInput) {
+            colorInput.addEventListener('change', function() {
+                colorValue.textContent = this.value.toUpperCase();
+            });
+            
+            colorInput.addEventListener('input', function() {
+                colorValue.textContent = this.value.toUpperCase();
+            });
+        }
+    </script>
+</body>
+</html>
+
+
+
+
+

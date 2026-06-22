@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head><title>Edit Criteria</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body>
+<div class="dashboard" style="grid-template-columns: 250px 600px; justify-content: center;">
+    <!-- Header -->
+    <div class="header">
+        <div class="profile">{{ current_user.name }} ({{ current_user.role }})</div>
+        <div>Tabulation System</div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="links">
+            <a href="{{ url_for('criteria_dashboard') }}">Criteria Dashboard</a>
+        </div>
+        <a href="{{ url_for('logout') }}" class="logout">Logout</a>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main">
+        <h1>Edit Criterion</h1>
+        <div class="table-card">
+            <form method="POST">
+                <div style="display: flex; flex-direction: column; gap: 20px;">
+                    <label for="name">Name:</label>
+                    <input type="text" id="name" name="name" value="{{ criterion.name }}" required>
+
+                    <label for="weight">Weight:</label>
+                    <input type="number" id="weight" step="0.01" name="weight" value="{{ criterion.weight }}" required>
+
+                    <label for="category">Category:</label>
+                    <input type="text" id="category" name="category" value="{{ criterion.category }}" required>
+
+                    <button type="submit" style="margin-top: 15px;">Update Criterion</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

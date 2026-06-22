@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head><title>Edit Votes</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<style>
+    .edit-mode-banner {
+        display: grid;
+        gap: 8px;
+        margin-bottom: 20px;
+        padding: 16px 18px;
+        border-radius: 14px;
+        border: 1px solid #f5c26b;
+        background: linear-gradient(135deg, #fff8eb 0%, #fff3d6 100%);
+        color: #7c4a03;
+        box-shadow: 0 10px 24px rgba(124, 74, 3, 0.08);
+    }
+
+    .edit-mode-banner strong {
+        font-size: 16px;
+        line-height: 1.3;
+    }
+
+    .edit-mode-banner p {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .edit-mode-event {
+        display: inline-flex;
+        align-items: center;
+        width: fit-content;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.7);
+        border: 1px solid rgba(124, 74, 3, 0.12);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+</style>
+</head>
+<script>
+function toggleCriteria(contestantId) {
+    var criteriaDiv = document.getElementById('criteria-' + contestantId);
+    var contestantH3 = document.querySelector('h3[data-contestant-id="' + contestantId + '"]');
+    // If the clicked contestant is already selected, hide it (unselect)
+    if (criteriaDiv.style.display === 'block') {
+        criteriaDiv.style.display = 'none';
+        contestantH3.classList.remove('selected');
+        criteriaDiv.classList.remove('selected');
+    } else {
+        // Hide all criteria divs and remove selected class from all
+        var allCriteriaDivs = document.querySelectorAll('[id^="criteria-"]');
+        allCriteriaDivs.forEach(function(div) {
+            div.style.display = 'none';
+            div.classList.remove('selected');
+        });
+        var allContestantH3s = document.querySelectorAll('h3[data-contestant-id]');
+        allContestantH3s.forEach(function(h3) {
+            h3.classList.remove('selected');
+        });
+        // Show the selected one and add selected class
+        criteriaDiv.style.display = 'block';
+        contestantH3.classList.add('selected');
+        criteriaDiv.classList.add('selected');
+    }
+}
+</script>
+<body>
+<div class="dashboard" style="grid-template-columns: 300px 900px; justify-content: center;">
+    <!-- Header -->
+    <div class="header">
+        <div class="profile">{{ current_user.name }} ({{ current_user.role }})</div>
+        <div>Tabulation System</div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="links">
+            <a href="{{ url_for('judge_dashboard') }}">Judge Dashboard</a>
+        </div>
+        <a href="{{ url_for('logout') }}" class="logout">Logout</a>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main">
+        <h1>Edit Votes</h1>
+        <div class="edit-mode-banner">
+            <span class="edit-mode-event">Edit Mode{% if event and event.status %} • {{ event.status|title }}{% endif %}</span>
+            <strong>You are editing previously submitted votes{% if event %} for this event{% endif %}.</strong>
+            <p>Any changes you save here will update your existing scores, not create a new vote submission.</p>
+        </div>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div style="color: green; font-weight: bold; margin-bottom: 10px;">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% if settings and settings.voting_locked %}
+            <div style="color: red; font-weight: bold;">Voting is locked</div>
+        {% elif contestants %}
+            <div class="table-card" style="margin-bottom: 20px;">
+                <h2 style="font-weight: bold; font-size: 24px;">Criteria</h2>
+                <table style="font-weight: bold; font-size: 18px;">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for crit in criteria %}
+                            <tr>
+                                <td>{{ crit.name }}</td>
+                                <td>{{ crit.weight }}%</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-card" style="margin-bottom: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 20px;">
+<h2 style="grid-column: 1 / -1;">Edit Votes</h2>
+                    <div style="background: #d1fae5; padding: 10px; border-radius: 8px; margin-bottom: 20px; font-weight: 500; color: #065f46; grid-column: 1 / -1;">
+                        Update even partial scores (≥1 criterion). Empty criteria ignored in calculations.
+                    </div>
+                {% set global_counter = namespace(value=0) %}
+                {% for c in contestants %}
+                    <div class="contestant-card" style="border: 1px solid #ddd; padding: 15px; margin-bottom: 20px; border-radius: 8px;">
+                        <h3 onclick="toggleCriteria('{{ c.id }}')" data-contestant-id="{{ c.id }}" data-text-color="{{ c.color or '#007bff' }}" style="cursor: pointer;">{{ c.name }} ({{ c.contestant_number }}) - {{ c.team_name }}</h3>
+                        {% if c.picture %}
+                            <img onclick="toggleCriteria('{{ c.id }}')" src="{{ url_for('static', filename='uploads/' + c.picture) }}" alt="Contestant Picture" style="max-width: 100px; max-height: 100px; margin-bottom: 10px; cursor: pointer; border: 1px solid #ddd;">
+                        {% endif %}
+                        <form method="POST" action="{{ url_for('edit_vote') }}">
+                            <input type="hidden" name="event_id" value="{{ event_id }}">
+                            <div id="criteria-{{ c.id }}" style="display: none;">
+                                {% for category, crits in criteria_by_category.items() %}
+                                    {% if category != 'Uncategorized' %}
+                                        <h4 style="margin-top: 15px;">{{ category }}</h4>
+                                    {% endif %}
+                                    <div class="criteria-group" style="display: block;">
+                                        {% for crit in crits %}
+                                            <div style="margin-bottom: 10px; background-color: #e9ecef; padding: 5px; border-radius: 4px; border: 1px solid #dee2e6; box-sizing: border-box;">
+                                                <label style="display: block; margin-bottom: 5px; font-weight: bold;">{{ crit.name }} ({{ crit.weight }}%):</label>
+                                                <input type="hidden" name="contestant_id" value="{{ c.id }}">
+                                                <input type="hidden" name="criterion_id" value="{{ crit.id }}">
+                                                <input type="number" step="0.1" max="{{ crit.weight }}" min="1" name="score" value="{{ c.votes.get(crit.id, '') }}" placeholder="1 - {{ crit.weight }}" style="width: 100%; padding: 5px; box-sizing: border-box;" data-crit="{{ crit.id }}">
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            <button type="submit" id="update-btn-{{ c.id }}" class="update-vote-btn" style="margin-top: 10px;">Update Vote for {{ c.name }}</button>
+                        </form>
+                        <script>
+                            document.addEventListener('DOMContentLoaded', function() {
+                                const form = document.querySelector('form[action*=\"edit_vote\"]');
+                                const inputs = form.querySelectorAll('input[name="score"]');
+                                const btn = document.getElementById('update-btn-{{ c.id }}');
+                                function validateEditForm() {
+                                    const valid = Array.from(inputs).some(input => parseFloat(input.value) > 0);
+                                    btn.disabled = !valid;
+                                    if (!valid) btn.textContent = 'Enter at least 1 score';
+                                    else btn.textContent = 'Update Vote for {{ c.name }}';
+                                }
+                                inputs.forEach(input => input.addEventListener('input', validateEditForm));
+                                validateEditForm();
+                            });
+                        </script>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>You have not voted for any contestants yet.</p>
+        {% endif %}
+        {% if contestants and not vote_finalized %}
+            <div style="text-align: center; margin-top: 20px;">
+                <form method="POST" action="{{ url_for('finalize_vote') }}" style="display: inline;">
+                    <input type="hidden" name="event_id" value="{{ event_id }}">
+                    <button type="submit" style="background-color: #28a745; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer;">Finalize Vote</button>
+                </form>
+            </div>
+        {% elif vote_finalized %}
+            <p style="margin-top: 20px; color: blue; font-weight: bold; text-align: center;">Your votes have been finalized. No further modifications are permitted.</p>
+        {% endif %}
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('[data-text-color]').forEach(el => {
+    el.style.color = el.getAttribute('data-text-color');
+  });
+});
+</script>
+</body>
+</html>

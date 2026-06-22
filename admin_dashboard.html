@@ -1,0 +1,368 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .sidebar .links a,
+        .sidebar .logout {
+            justify-content: flex-start;
+            text-align: left;
+            gap: 12px;
+            padding-left: 14px;
+        }
+        .sidebar .links a i,
+        .sidebar .logout i {
+            width: 18px;
+            min-width: 18px;
+            text-align: center;
+            font-size: 14px;
+            margin-right: 2px;
+        }
+        .toggle-btn {
+            background-color: #4CAF50;
+            border: none;
+            color: white;
+            padding: 8px 12px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 12px;
+            margin: 2px 2px;
+            cursor: pointer;
+            border-radius: 4px;
+            pointer-events: auto;
+            z-index: 10;
+        }
+        .toggle-btn:hover {
+            background-color: #45a049;
+            opacity: 0.9;
+        }
+        .toggle-btn.off {
+            background-color: #f44336;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .modal.show {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+            text-align: center;
+            max-width: 500px;
+            animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .modal-header {
+            margin-bottom: 20px;
+        }
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1f2937;
+            margin: 0;
+        }
+        .modal-body {
+            margin-bottom: 30px;
+            text-align: left;
+        }
+        .judge-score-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 14px;
+        }
+        .judge-score-item:last-child {
+            border-bottom: none;
+        }
+        .judge-name {
+            font-weight: 600;
+            color: #374151;
+        }
+        .judge-score {
+            font-weight: 700;
+            color: #3b82f6;
+        }
+        .modal-footer {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .modal-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .modal-btn-close {
+            background-color: #e5e7eb;
+            color: #374151;
+        }
+        .modal-btn-close:hover {
+            background-color: #d1d5db;
+        }
+        .judge-scores {
+            display: none;
+            margin-top: 15px;
+            padding: 15px;
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e0e7ff;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #555;
+        }
+        .judge-scores.show {
+            display: block;
+        }
+        /* Compact dashboard styles */
+        .main {
+            padding: 15px;
+        }
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .card {
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            min-height: 80px;
+        }
+        .card-icon {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+        .card-number {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 2px;
+        }
+        .card-label {
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+        .card-link {
+            font-size: 11px;
+        }
+        .table-card {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            background: white;
+        }
+        .table-card h2 {
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        .table-card table {
+            font-size: 13px;
+        }
+        .table-card th, .table-card td {
+            padding: 6px 8px;
+        }
+        .user-row {
+            height: 35px !important;
+        }
+        .user-row td {
+            padding: 4px 8px !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="header">
+            <div class="header-left">
+                <div class="profile">{{ current_user.name }} ({{ current_user.role | title }})</div>
+            </div>
+            <div class="header-center"></div>
+            <div class="header-right">
+                Smart Automated Tabulation System
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="links">
+                <a href="{{ url_for('admin_dashboard') }}"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                <a href="{{ url_for('manage_contestants') }}"><i class="fas fa-users"></i> Manage Contestants</a>
+                <a href="{{ url_for('manage_events') }}"><i class="fas fa-calendar-alt"></i> Manage Events</a>
+                <a href="{{ url_for('view_tabulation') }}"><i class="fas fa-chart-bar"></i> View Tabulation</a>
+                <a href="{{ url_for('create_account') }}"><i class="fas fa-user-plus"></i> Create Account</a>
+                <a href="{{ url_for('change_password') }}"><i class="fas fa-key"></i> Change Password</a>
+                <a href="{{ url_for('toggle_lock') }}">
+                    <i class="fas {% if settings.voting_locked %}fa-unlock{% else %}fa-lock{% endif %}"></i>
+                    {{ 'Unlock Voting' if settings.voting_locked else 'Lock Voting' }}
+                </a>
+            </div>
+            <a href="{{ url_for('logout') }}" class="logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+
+        <div class="main">
+            <h1>Admin Dashboard</h1>
+
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-success">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="cards-grid">
+                <div class="card blue">
+                    <div class="card-icon">&#128101;</div>
+                    <div class="card-number">{{ users|length }}</div>
+                    <div class="card-label">Total Users</div>
+                    <a href="{{ url_for('admin_dashboard') }}" class="card-link">View Details &rarr;</a>
+                </div>
+
+                <div class="card green">
+                    <div class="card-icon">&#128197;</div>
+                    <div class="card-number">{{ events|length }}</div>
+                    <div class="card-label">Total Events</div>
+                    <a href="{{ url_for('manage_events') }}" class="card-link">View Details &rarr;</a>
+                </div>
+
+                <div class="card orange">
+                    <div class="card-icon">&#127919;</div>
+                    <div class="card-number">{{ all_contestants|length }}</div>
+                    <div class="card-label">Total Contestants</div>
+                    <a href="{{ url_for('manage_contestants') }}" class="card-link">View Details &rarr;</a>
+                </div>
+
+                <div class="card red">
+                    <div class="card-icon">&#128203;</div>
+                    <div class="card-number">{{ all_criteria|length }}</div>
+                    <div class="card-label">Evaluation Criteria</div>
+                    <a href="{{ url_for('view_tabulation') }}" class="card-link">View Details &rarr;</a>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <h2>Dashboard Summary</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Metric</th>
+                            <th>Count</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>&#128101; Total Users</strong></td>
+                            <td style="font-size: 16px; font-weight: 600; color: #3b82f6;">{{ users|length }}</td>
+                            <td><span class="badge bg-info">Active</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>&#128197; Total Events</strong></td>
+                            <td style="font-size: 16px; font-weight: 600; color: #10b981;">{{ events|length }}</td>
+                            <td><span class="badge bg-success">Ready</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>&#127919; Total Contestants</strong></td>
+                            <td style="font-size: 16px; font-weight: 600; color: #f59e0b;">{{ all_contestants|length }}</td>
+                            <td><span class="badge bg-warning">Pending</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>&#128203; Evaluation Criteria</strong></td>
+                            <td style="font-size: 16px; font-weight: 600; color: #ef4444;">{{ all_criteria|length }}</td>
+                            <td><span class="badge bg-danger">Required</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2 style="margin: 0;">Manage Users</h2>
+                    <input type="text" id="userSearchInput" placeholder="Search by name or username..." style="padding: 10px 14px; border: 1px solid #e1e8ed; border-radius: 8px; font-size: 14px; width: 250px;">
+                </div>
+                
+                {% if users %}
+                    <div style="max-height: 350px; overflow-y: auto;">
+                        <table style="width: 100%;">
+                            <thead style="position: sticky; top: 0; background: #f8fafc; z-index: 10;">
+                                <tr>
+                                    <th style="padding: 10px 12px;">Name</th>
+                                    <th style="padding: 10px 12px;">Username</th>
+                                    <th style="padding: 10px 12px;">Role</th>
+                                    <th style="padding: 10px 12px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                {% for u in users %}
+                                    <tr class="user-row" data-search="{{ u.name.lower() }} {{ u.username.lower() }}" style="height: 50px;">
+                                        <td style="padding: 8px 12px; vertical-align: middle;">{{ u.name }}</td>
+                                        <td style="padding: 8px 12px; vertical-align: middle;">{{ u.username }}</td>
+                                        <td style="padding: 8px 12px; vertical-align: middle;"><span class="badge {% if u.role == 'admin' %}bg-success{% elif u.role == 'judge' %}bg-info{% else %}bg-warning{% endif %}">{{ u.role | title }}</span></td>
+                                        <td style="padding: 8px 12px; vertical-align: middle; white-space: nowrap;">
+                                            <a href="{{ url_for('edit_user', user_id=u.id) }}" class="btn btn-info btn-sm">Edit</a>
+                                            <a href="{{ url_for('delete_user', user_id=u.id) }}" onclick="return confirm('Are you sure?')" class="btn btn-danger btn-sm">Delete</a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted">No users found.</p>
+                {% endif %}
+            </div>
+
+
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('userSearchInput').addEventListener('keyup', function() {
+            const searchValue = this.value.toLowerCase();
+            const rows = document.querySelectorAll('.user-row');
+
+            rows.forEach(row => {
+                const searchText = row.getAttribute('data-search');
+                if (searchText.includes(searchValue)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+
+

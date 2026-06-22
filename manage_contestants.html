@@ -1,0 +1,444 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Contestants</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* Manage Contestants compact layout (scoped to this page only) */
+        body.manage-contestants-page .sidebar .links a,
+        body.manage-contestants-page .sidebar .logout {
+            justify-content: flex-start;
+            text-align: left;
+            gap: 12px;
+            padding-left: 14px;
+        }
+
+        body.manage-contestants-page .sidebar .links a i,
+        body.manage-contestants-page .sidebar .logout i {
+            width: 18px;
+            min-width: 18px;
+            text-align: center;
+            font-size: 14px;
+            margin-right: 2px;
+        }
+
+        body.manage-contestants-page .main {
+            padding: 15px;
+        }
+
+        body.manage-contestants-page .main h1 {
+            margin: 0 0 12px;
+            font-size: 26px;
+        }
+
+        body.manage-contestants-page .alert {
+            margin-bottom: 10px;
+            padding: 8px 10px;
+        }
+
+        body.manage-contestants-page .event-selection-card {
+            padding: 12px;
+            margin-bottom: 12px;
+            border-radius: 10px;
+        }
+
+        body.manage-contestants-page .event-selection-card h2 {
+            font-size: 16px;
+            margin: 0 0 8px;
+        }
+
+        body.manage-contestants-page .event-selection-card select {
+            padding: 8px 10px;
+            font-size: 14px;
+        }
+
+        body.manage-contestants-page .table-card {
+            padding: 10px;
+            margin-bottom: 12px;
+        }
+
+        body.manage-contestants-page .table-card h2 {
+            font-size: 16px;
+            margin: 0 0 8px;
+        }
+
+        body.manage-contestants-page .staff-contestant-table {
+            margin-top: 8px;
+            font-size: 13px;
+        }
+
+        body.manage-contestants-page .staff-contestant-table th,
+        body.manage-contestants-page .staff-contestant-table td {
+            padding: 8px 10px;
+        }
+
+        body.manage-contestants-page .staff-actions {
+            gap: 6px;
+        }
+
+        body.manage-contestants-page .staff-actions .btn {
+            padding: 6px 10px;
+            font-size: 11px;
+        }
+
+        body.manage-contestants-page .contestant-form-card {
+            margin-top: 0;
+        }
+
+        body.manage-contestants-page .card-header {
+            padding: 14px 16px;
+        }
+
+        body.manage-contestants-page .card-header h2 {
+            font-size: 18px;
+            margin: 0 0 4px;
+        }
+
+        body.manage-contestants-page .card-subtitle {
+            font-size: 12px;
+            line-height: 1.3;
+        }
+
+        body.manage-contestants-page .contestant-form {
+            padding: 12px;
+        }
+
+        body.manage-contestants-page .form-section {
+            margin-bottom: 10px;
+        }
+
+        body.manage-contestants-page .section-header {
+            padding: 10px 12px;
+            margin-bottom: 0;
+        }
+
+        body.manage-contestants-page .section-title {
+            font-size: 14px;
+        }
+
+        body.manage-contestants-page .section-description {
+            font-size: 12px;
+            line-height: 1.3;
+        }
+
+        body.manage-contestants-page .section-content {
+            border-top-width: 1px;
+        }
+
+        body.manage-contestants-page .form-grid {
+            gap: 10px;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        }
+
+        body.manage-contestants-page .form-group {
+            gap: 4px;
+            margin: 0;
+        }
+
+        body.manage-contestants-page .form-group label {
+            font-size: 13px;
+            margin: 0;
+        }
+
+        body.manage-contestants-page .form-control {
+            padding: 8px 10px;
+            font-size: 13px;
+        }
+
+        body.manage-contestants-page .form-actions {
+            margin-top: 12px;
+            gap: 8px;
+        }
+
+        body.manage-contestants-page .form-actions .btn {
+            padding: 8px 12px;
+            font-size: 12px;
+        }
+
+        body.manage-contestants-page .color-picker-container {
+            gap: 6px;
+        }
+
+        body.manage-contestants-page .file-hint,
+        body.manage-contestants-page .color-hint {
+            font-size: 11px;
+        }
+
+        @media (max-width: 768px) {
+            body.manage-contestants-page .main {
+                padding: 12px;
+            }
+
+            body.manage-contestants-page .main h1 {
+                font-size: 22px;
+                margin-bottom: 10px;
+            }
+
+            body.manage-contestants-page .event-selection-card,
+            body.manage-contestants-page .table-card {
+                padding: 10px;
+                margin-bottom: 10px;
+            }
+
+            body.manage-contestants-page .contestant-form {
+                padding: 10px;
+            }
+
+            body.manage-contestants-page .form-grid {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            body.manage-contestants-page .form-actions {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body class="manage-contestants-page">
+    <div class="dashboard">
+        <div class="header">
+            <div class="header-left">
+                <div class="profile">{{ current_user.name }} ({{ current_user.role | title }})</div>
+            </div>
+            <div class="header-center"></div>
+            <div class="header-right">
+                Smart Automated Tabulation System
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="links">
+                <a href="{{ url_for('admin_dashboard') }}"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                <a href="{{ url_for('manage_contestants') }}"><i class="fas fa-users"></i> Manage Contestants</a>
+                <a href="{{ url_for('manage_events') }}"><i class="fas fa-calendar-alt"></i> Manage Events</a>
+                <a href="{{ url_for('view_tabulation') }}"><i class="fas fa-chart-bar"></i> View Tabulation</a>
+                <a href="{{ url_for('create_account') }}"><i class="fas fa-user-plus"></i> Create Account</a>
+                <a href="{{ url_for('change_password') }}"><i class="fas fa-key"></i> Change Password</a>
+            </div>
+            <a href="{{ url_for('logout') }}" class="logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+
+        <div class="main">
+            <h1>Manage Contestants</h1>
+
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-success">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% if events and not selected_event %}
+                <div class="event-selection-card">
+                    <h2>Select On-Going Event</h2>
+                    <form method="GET" action="{{ url_for('manage_contestants') }}">
+                        <select name="event_id" onchange="this.form.submit()">
+                            <option value="">Select an Event</option>
+                            {% for event in events %}
+                                <option value="{{ event.id }}">{{ event.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                </div>
+            {% elif selected_event %}
+            {% else %}
+                <div class="event-selection-card">
+                    <h2>No on-going events available</h2>
+                </div>
+            {% endif %}
+
+            {% if selected_event %}
+                <div class="table-card">
+                    <h2>Manage Contestants</h2>
+                    <table class="staff-contestant-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Number</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in contestants %}
+                                <tr>
+                                    <td>
+                                        <span class="staff-contestant-name">{{ c.name }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="staff-contestant-number">{{ c.contestant_number }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="staff-actions">
+                                            <a href="{{ url_for('edit_contestant', contestant_id=c.id) }}" class="btn btn-sm btn-info">Edit</a>
+                                            <a href="{{ url_for('delete_contestant', contestant_id=c.id) }}" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this contestant?')">Delete</a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+
+
+                <div class="card contestant-form-card">
+                    <div class="card-header">
+                        <h2>Add New Contestant</h2>
+                        <p class="card-subtitle">Create a new contestant profile for the selected event</p>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('add_contestant') }}" enctype="multipart/form-data" class="contestant-form">
+                        <input type="hidden" name="event_id" value="{{ selected_event.id }}">
+
+                        <div class="form-section collapsible" data-section="basic">
+                            <div class="section-header" onclick="toggleSection('basic')">
+                                <div class="section-icon">&#128100;</div>
+                                <div class="section-title">Basic Information</div>
+                                <div class="section-description">Essential details for contestant identification</div>
+                                <div class="section-toggle">&#9660;</div>
+                            </div>
+
+                            <div class="section-content">
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label for="name">Contestant Name <span class="required">*</span></label>
+                                        <input type="text" class="form-control" id="name" name="name" placeholder="Enter full name" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="contestant_number">Contestant Number <span class="required">*</span></label>
+                                        <input type="text" class="form-control" id="contestant_number" name="contestant_number" placeholder="e.g., 001" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="team_name">Team Name <span class="required">*</span></label>
+                                        <input type="text" class="form-control" id="team_name" name="team_name" placeholder="Enter team name" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="age">Age <span class="required">*</span></label>
+                                        <input type="number" class="form-control" id="age" name="age" placeholder="e.g., 25" min="1" max="150" required>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section collapsible collapsed" data-section="additional">
+                            <div class="section-header" onclick="toggleSection('additional')">
+                                <div class="section-icon">&#10024;</div>
+                                <div class="section-title">Additional Details</div>
+                                <div class="section-description">Optional information to personalize the contestant</div>
+                                <div class="section-toggle">&#9654;</div>
+                            </div>
+
+                            <div class="section-content">
+                                <div class="form-group">
+                                    <label for="motto">Motto</label>
+                                    <input type="text" class="form-control" id="motto" name="motto" placeholder="Enter your motto or tagline">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section collapsible collapsed" data-section="branding">
+                            <div class="section-header" onclick="toggleSection('branding')">
+                                <div class="section-icon">&#127912;</div>
+                                <div class="section-title">Branding & Media</div>
+                                <div class="section-description">Visual elements for contestant representation</div>
+                                <div class="section-toggle">&#9654;</div>
+                            </div>
+
+                            <div class="section-content">
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label for="color">Brand Color <span class="required">*</span></label>
+                                        <div class="color-picker-container">
+                                            <input type="color" class="color-input" id="color" name="color" value="#3498db" required>
+                                            <span id="color-value" class="color-value">#3498DB</span>
+                                            <small class="color-hint">Click to choose your brand color</small>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="picture">Profile Picture</label>
+                                        <div class="file-upload-container">
+                                            <input type="file" class="form-control file-input" id="picture" name="picture" accept="image/*">
+                                            <small class="file-hint">JPG, PNG or GIF (Max 5MB)</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <span class="btn-icon">+</span>
+                                Add Contestant
+                            </button>
+                            <a href="{{ url_for('manage_contestants') }}" class="btn btn-secondary btn-lg">
+                                <span class="btn-icon">x</span>
+                                Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+
+                <script>
+                    const colorInput = document.getElementById('color');
+                    const colorValue = document.getElementById('color-value');
+                    if (colorInput) {
+                        colorInput.addEventListener('change', function() {
+                            colorValue.textContent = this.value.toUpperCase();
+                        });
+                    }
+
+                    function toggleSection(sectionName) {
+                        const section = document.querySelector(`[data-section="${sectionName}"]`);
+                        const toggle = section.querySelector('.section-toggle');
+
+                        if (section.classList.contains('collapsed')) {
+                            section.classList.remove('collapsed');
+                            toggle.textContent = '\u25BC';
+                        } else {
+                            section.classList.add('collapsed');
+                            toggle.textContent = '\u25B6';
+                        }
+                    }
+                </script>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        function updateEventInfo() {
+            const eventSelect = document.getElementById('eventSelect');
+            if (!eventSelect) return;
+            const selectedOption = eventSelect.options[eventSelect.selectedIndex];
+            const eventInfoContainer = document.getElementById('eventInfoContainer');
+            
+            if (selectedOption.value !== '') {
+                const title = selectedOption.getAttribute('data-title');
+                const status = selectedOption.getAttribute('data-status');
+                const description = selectedOption.getAttribute('data-description');
+                
+                let statusClass = status.toLowerCase();
+                let statusText = status.charAt(0).toUpperCase() + status.slice(1).replace('-', ' ');
+                
+                eventInfoContainer.innerHTML = `
+                    <div class="event-info">
+                        <div class="event-info-title">${title}</div>
+                        <div class="event-info-detail">
+                            Status: <span class="event-status ${statusClass}">${statusText}</span>
+                        </div>
+                        ${description ? `<div class="event-info-detail">${description}</div>` : ''}
+                    </div>
+                `;
+            } else {
+                eventInfoContainer.innerHTML = '';
+            }
+        }
+    </script>
+</body>
+</html>
+
+

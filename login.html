@@ -1,0 +1,65 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Automated Tabulation System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="login-body">
+    <div class="animated-bg"></div>
+    
+    <div class="login-container">
+        <div class="login-card">
+            <!-- Logo -->
+            <div class="logo-wrapper">
+                <img src="{{ url_for('static', filename='sad.jpg') }}" alt="Logo" class="logo-image">
+            </div>
+            
+            <!-- Title -->
+            <h1 class="login-title">Smart Automated Tabulation System</h1>
+            <p class="login-subtitle">Sign in to your account</p>
+            
+            <!-- Login Form -->
+            <form method="POST" class="login-form">
+                <div class="form-group">
+                    <input
+                        type="text"
+                        name="username"
+                        placeholder="Username"
+                        class="form-input"
+                        required>
+                </div>
+                
+                <div class="form-group">
+                    <input
+                        type="password"
+                        name="password"
+                        placeholder="Password"
+                        class="form-input"
+                        required>
+                </div>
+                
+                <button type="submit" class="login-button">
+                    <span>Login</span>
+                    <span style="margin-left: 8px;">&rarr;</span>
+                </button>
+            </form>
+            
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    <div class="messages">
+                        {% for message in messages %}
+                            <div class="alert alert-error">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+            
+            <!-- Footer -->
+            <p class="login-footer">Secure Tabulation Platform</p>
+        </div>
+    </div>
+</body>
+</html>

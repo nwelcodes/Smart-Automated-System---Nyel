@@ -1,0 +1,192 @@
+/* ==================== PRINT STYLES ==================== */
+@media print {
+    /* Hide non-printable elements */
+    .dashboard .header,
+    .dashboard .sidebar,
+    .btn,
+    .toggle-btn,
+    #toggle-btn,
+    button {
+        display: none !important;
+    }
+
+    /* Adjust main content for print */
+    .dashboard .main {
+        padding: 20px !important;
+        max-width: 100% !important;
+    }
+
+    /* Page setup */
+    body {
+        background: white !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        font-family: Arial, sans-serif;
+    }
+
+    /* Hide the toggle buttons in print */
+    .btn-info,
+    .btn-warning,
+    .toggle-btn {
+        display: none !important;
+    }
+
+    /* Title styling for print */
+    h1, h2 {
+        margin-top: 0 !important;
+        margin-bottom: 15px !important;
+        page-break-after: avoid;
+        color: #000 !important;
+        text-shadow: none !important;
+    }
+
+    /* Main table card styles */
+    .table-card {
+        box-shadow: none !important;
+        border: 1px solid #ccc !important;
+        page-break-inside: avoid;
+        margin-bottom: 20px;
+        padding: 0;
+        background: white !important;
+    }
+
+    .table-card > div {
+        overflow: visible !important;
+    }
+
+    .table-card table {
+        width: 100% !important;
+        border-collapse: separate !important;
+        border-spacing: 0 10px !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: 1px solid #999 !important;
+    }
+
+    .table-card table thead {
+        display: table-header-group !important;
+        page-break-after: avoid;
+    }
+
+    .table-card table th {
+        background: #e0e0e0 !important;
+        color: #000 !important;
+        padding: 12px 10px !important;
+        text-align: left !important;
+        font-weight: 700 !important;
+        border: 1px solid #999 !important;
+        font-size: 13px !important;
+    }
+
+    .table-card table td {
+        padding: 10px !important;
+        border: 1px solid #ddd !important;
+        color: #000 !important;
+        background: white !important;
+        page-break-inside: avoid;
+    }
+
+    .table-card table tbody tr {
+        page-break-inside: avoid;
+        page-break-after: auto;
+        break-inside: avoid;
+    }
+
+    .table-card table tbody tr:not([id^=\"judge-row-\"]) td {
+        padding-top: 12px !important;
+        padding-bottom: 12px !important;
+        border-top: 1.4px solid #444 !important;
+        border-bottom: 1.4px solid #444 !important;
+    }
+
+    .table-card table tbody tr:not([id^=\"judge-row-\"]) td:first-child {
+        border-left: 1.4px solid #444 !important;
+    }
+
+    .table-card table tbody tr:not([id^=\"judge-row-\"]) td:last-child {
+        border-right: 1.4px solid #444 !important;
+    }
+
+    [id^=\"judge-row-\"] {
+        display: table-row !important;
+        page-break-inside: avoid;
+    }
+
+    .judge-scores {
+        display: block !important;
+        page-break-inside: avoid;
+    }
+
+    .judge-scores table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        margin: 10px 0 !important;
+        border: 1px solid #999 !important;
+        font-size: 12px;
+    }
+
+    .judge-scores table thead {
+        display: table-header-group !important;
+        page-break-after: avoid;
+    }
+
+    .judge-scores table th {
+        background: #f0f0f0 !important;
+        color: #000 !important;
+        padding: 10px 8px !important;
+        text-align: left !important;
+        font-weight: 700 !important;
+        border: 1px solid #999 !important;
+        font-size: 12px !important;
+    }
+
+    .judge-scores table td {
+        padding: 8px !important;
+        border: 1px solid #ddd !important;
+        color: #000 !important;
+        background: white !important;
+    }
+
+    .table-card table td,
+    .judge-scores table td {
+        color: #000 !important;
+    }
+
+    .table-card table tbody tr {
+        background-color: white !important;
+        color: #000 !important;
+    }
+
+    .table-card table td[style*=\"font-weight\"] {
+        font-weight: 700 !important;
+    }
+
+    .table-card table td[style*=\"color\"] {
+        color: #000 !important;
+    }
+
+    .alert {
+        border: 1px solid #999 !important;
+        background: #f5f5f5 !important;
+        color: #000 !important;
+        page-break-inside: avoid;
+        margin-bottom: 15px;
+        padding: 10px !important;
+    }
+
+    @page {
+        margin: 15mm;
+        size: A4 landscape;
+    }
+
+    tbody tr {
+        page-break-inside: avoid;
+    }
+
+    .print-col-1 { width: 8% !important; }
+    .print-col-2 { width: 25% !important; }
+    .print-col-3 { width: 25% !important; }
+    .print-col-4 { width: 10% !important; }
+    .print-col-5 { width: 15% !important; }
+    .print-col-6 { width: 17% !important; }
+}

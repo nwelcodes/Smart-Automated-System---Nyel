@@ -1,0 +1,143 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); margin: 0; padding: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .container { background: #ffffff; border-radius: 12px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1); padding: 40px; max-width: 400px; width: 100%; text-align: center; border: 1px solid #e1e8ed; }
+        h1 { color: #2c3e50; margin-bottom: 30px; font-weight: 700; font-size: 24px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group input { width: 100%; padding: 12px 15px; border: 2px solid #bdc3c7; border-radius: 8px; font-size: 16px; box-sizing: border-box; background-color: #ffffff; color: #2c3e50; transition: all 0.3s ease; }
+        .form-group input:focus { outline: none; border-color: #3498db; box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2); }
+        .btn { background: linear-gradient(135deg, #3498db, #2980b9); color: white; border: none; padding: 12px 30px; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 2px 10px rgba(52, 152, 219, 0.3); width: 100%; margin-top: 10px; }
+        .btn:hover { background: linear-gradient(135deg, #2980b9, #21618c); box-shadow: 0 4px 15px rgba(52, 152, 219, 0.4); transform: translateY(-1px); }
+        .back-link { display: inline-block; margin-top: 20px; color: #3498db; text-decoration: none; font-weight: 600; transition: color 0.2s ease; }
+        .back-link:hover { color: #21618c; }
+        .alert { background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%); color: #155724; padding: 10px; border-radius: 6px; margin-bottom: 20px; border: 1px solid #c3e6cb; }
+        .alert-danger { background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%); color: #721c24; }
+        .form-group select { width: 100%; padding: 12px 15px; border: 2px solid #bdc3c7; border-radius: 8px; font-size: 16px; box-sizing: border-box; background-color: #ffffff; color: #2c3e50; transition: all 0.3s ease; appearance: none; }
+        .form-group select:focus { outline: none; border-color: #3498db; box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2); }
+        .error-message { display: none; color: #e53e3e; font-size: 14px; margin-top: 5px; font-weight: 500; }
+        .password-toggle { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #a0aec0; font-size: 16px; }
+        .password-toggle:hover { color: #3498db; }
+        .form-group { position: relative; }
+
+        @media (max-width: 480px) {
+            .container { padding: 30px; max-width: 90%; }
+            h1 { font-size: 24px; margin-bottom: 25px; }
+            .form-group { margin-bottom: 20px; }
+            .btn { font-size: 16px; padding: 12px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Create Account</h1>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert{% if 'error' in message.lower() or 'incorrect' in message.lower() %} alert-danger{% endif %}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        <form method="POST" id="createForm" novalidate>
+            <div class="form-group">
+                <input type="text" id="name" name="name" placeholder="Full Name" required aria-describedby="name-error">
+                <div id="name-error" class="error-message">Full name is required.</div>
+            </div>
+            <div class="form-group">
+                <input type="text" id="username" name="username" placeholder="Username" required aria-describedby="username-error">
+                <div id="username-error" class="error-message">Username must be at least 3 characters long.</div>
+            </div>
+            <div class="form-group">
+                <input type="password" id="password" name="password" placeholder="Password" required aria-describedby="password-error">
+                <button type="button" class="password-toggle" id="passwordToggle" aria-label="Toggle password visibility">
+                    <i class="fas fa-eye"></i>
+                </button>
+                <div id="password-error" class="error-message">Password must be at least 8 characters long and include a number.</div>
+            </div>
+            <div class="form-group">
+                <select name="role" id="roleSelect" required aria-describedby="role-error">
+                    <option value="" disabled selected>Select a role</option>
+                    <option value="admin">Admin</option>
+                    <option value="staff">Staff</option>
+                    <option value="judge">Judge</option>
+                </select>
+                <div id="role-error" class="error-message">Please select a role.</div>
+            </div>
+            <button type="submit" class="btn" id="submitBtn">Create Account</button>
+        </form>
+        <a href="{{ url_for('admin_dashboard') }}" class="back-link">Back to Dashboard</a>
+    </div>
+    <script>
+        // Password visibility toggle
+        document.getElementById('passwordToggle').addEventListener('click', function() {
+            const passwordInput = document.getElementById('password');
+            const icon = this.querySelector('i');
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        });
+
+        // Real-time validation
+        const form = document.getElementById('createForm');
+        const inputs = form.querySelectorAll('input, select');
+
+        function validateField(field) {
+            const value = field.value.trim();
+            const errorId = field.id === 'roleSelect' ? 'role-error' : field.id + '-error';
+            const errorDiv = document.getElementById(errorId);
+            let isValid = true;
+
+            switch (field.id) {
+                case 'name':
+                    isValid = value.length >= 2;
+                    break;
+                case 'username':
+                    isValid = value.length >= 3;
+                    break;
+                case 'password':
+                    isValid = value.length >= 8 && /\d/.test(value);
+                    break;
+                case 'roleSelect':
+                    isValid = value !== '';
+                    break;
+            }
+
+            if (isValid) {
+                errorDiv.style.display = 'none';
+                field.style.borderColor = '#bdc3c7';
+            } else {
+                errorDiv.style.display = 'block';
+                field.style.borderColor = '#e74c3c';
+            }
+
+            return isValid;
+        }
+
+        // Only validate on submit, not on every blur
+        form.addEventListener('submit', function(e) {
+            let allValid = true;
+            inputs.forEach(input => {
+                if (!validateField(input)) {
+                    allValid = false;
+                }
+            });
+
+            if (!allValid) {
+                e.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,1151 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        /* ==================== Staff Dashboard Specific Styles ==================== */
+
+        /* Enhanced Event Selection */
+        .staff-event-selection {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            margin-bottom: 30px;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            text-align: center;
+        }
+
+        .staff-event-selection h2 {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .staff-event-select {
+            width: 100%;
+            max-width: 400px;
+            padding: 14px 18px;
+            border: 2px solid #e1e8ed;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 500;
+            color: #2c3e50;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .staff-event-select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15), 0 4px 12px rgba(59, 130, 246, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .staff-event-select:hover {
+            border-color: #3b82f6;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+        }
+
+        /* Enhanced Score Display */
+        .staff-score-display {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            margin-bottom: 30px;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+        }
+
+        .staff-score-display h2 {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Enhanced Alert */
+        .staff-alert {
+            padding: 18px 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            border-left: 4px solid;
+            font-weight: 600;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .staff-alert-warning {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            color: #92400e;
+            border-color: #f59e0b;
+        }
+
+        /* Enhanced Table */
+        .staff-contestant-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            background: white;
+        }
+
+        .staff-contestant-table thead {
+            background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 100%);
+            border-bottom: 2px solid #e0e7ff;
+        }
+
+        .staff-contestant-table th {
+            padding: 18px 16px;
+            text-align: left;
+            font-weight: 700;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 0.8px;
+            border: none;
+        }
+
+        .staff-contestant-table th:nth-child(1) {
+            min-width: 80px;
+        }
+
+        .staff-contestant-table th:nth-child(2) {
+            min-width: 200px;
+        }
+
+        .staff-contestant-table th:nth-child(3),
+        .staff-contestant-table th:nth-child(4),
+        .staff-contestant-table th:nth-child(5),
+        .staff-contestant-table th:nth-child(6) {
+            text-align: center;
+        }
+
+        .staff-contestant-table th:nth-child(3) {
+            min-width: 150px;
+        }
+
+        .staff-contestant-table th:nth-child(4) {
+            min-width: 100px;
+        }
+
+        .staff-contestant-table th:nth-child(5) {
+            min-width: 120px;
+        }
+
+        .staff-contestant-table th:nth-child(6) {
+            min-width: 120px;
+        }
+
+        .staff-contestant-table td {
+            padding: 16px;
+            border-bottom: 1px solid #e0e7ff;
+            color: #374151;
+            transition: all 0.2s ease;
+            border: none;
+            white-space: nowrap;
+        }
+
+        .staff-contestant-table tbody tr {
+            transition: all 0.2s ease;
+        }
+
+        .staff-contestant-table tbody tr:nth-child(even) {
+            background: linear-gradient(135deg, #f8fafc 0%, #f0f6ff 100%);
+        }
+
+        .staff-contestant-table tbody tr:nth-child(odd) {
+            background: white;
+        }
+
+        .staff-contestant-table tbody tr:hover {
+            background: linear-gradient(135deg, #f0f9ff 0%, #faf5ff 100%);
+            box-shadow: inset 0 0 10px rgba(59, 130, 246, 0.1);
+            transform: scale(1.01);
+        }
+
+        /* Apply contestant color with proper alignment */
+        .staff-contestant-row {
+            position: relative;
+        }
+
+        .staff-contestant-row td:first-child {
+            position: relative;
+            padding-left: 24px;
+        }
+
+        .staff-contestant-row td:first-child::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background-color: var(--contestant-color, #3b82f6);
+            border-radius: 2px 0 0 2px;
+        }
+
+        /* Ensure all table cells are properly aligned */
+        .staff-contestant-table td {
+            vertical-align: middle;
+            text-align: left;
+        }
+
+        .staff-contestant-table td:nth-child(3),
+        .staff-contestant-table td:nth-child(4),
+        .staff-contestant-table td:nth-child(5),
+        .staff-contestant-table td:nth-child(6) {
+            text-align: center;
+        }
+
+        /* Enhanced Rank Display */
+        .staff-rank {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1f2937;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .staff-rank-medal {
+            font-size: 18px;
+        }
+
+        /* Enhanced Contestant Info */
+        .staff-contestant-name {
+            font-weight: 600;
+            color: #1f2937;
+            font-size: 15px;
+        }
+
+        .staff-contestant-number {
+            font-weight: 600;
+            color: #3b82f6;
+            background: #dbeafe;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 13px;
+            display: inline-block;
+            margin-right: 12px;
+        }
+
+        /* Enhanced Average Score */
+        .staff-average-score {
+            font-size: 16px;
+            font-weight: 700;
+            color: #059669;
+            background: #d1fae5;
+            padding: 6px 12px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-width: 60px;
+        }
+
+        .staff-score-waiting {
+            color: #d97706;
+            background: #fef3c7;
+            font-style: italic;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 6px 12px;
+            border-radius: 8px;
+        }
+
+        /* Enhanced View Scores Button */
+        .staff-view-scores-btn {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .staff-view-scores-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+            filter: brightness(1.05);
+        }
+
+        /* Enhanced Judge Scores Section */
+        .judge-scores {
+            display: none;
+            animation: slideDown 0.4s ease;
+            background: white;
+            border-radius: 12px;
+            margin: 15px;
+            padding: 20px;
+            border: 2px solid #e0e7ff;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .judge-scores.show {
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px) scale(0.98);
+                max-height: 0;
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                max-height: 1000px;
+            }
+        }
+
+        .judge-scores h4 {
+            color: #1f2937;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .judge-scores table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .judge-scores thead {
+            background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 100%);
+            border-bottom: 2px solid #e0e7ff;
+        }
+
+        .judge-scores th {
+            padding: 14px;
+            text-align: left;
+            font-weight: 700;
+            color: #374151;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .judge-scores th:not(:first-child) {
+            text-align: center;
+        }
+
+        .judge-scores td {
+            padding: 14px;
+            border-bottom: 1px solid #e0e7ff;
+            color: #555;
+        }
+
+        .judge-scores td:not(:first-child) {
+            text-align: center;
+        }
+
+        .judge-scores tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .judge-total-score {
+            font-weight: 700;
+            color: #10b981;
+            background: #d1fae5;
+            padding: 4px 8px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        /* Enhanced Judges Section */
+        .staff-judges-section {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+        }
+
+        .staff-judges-header h3 {
+            color: #1f2937;
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .staff-judges-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .staff-judges-table th {
+            background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 100%);
+            padding: 14px;
+            text-align: left;
+            font-weight: 700;
+            color: #374151;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border: none;
+        }
+
+        .staff-judges-table td {
+            padding: 14px;
+            border-bottom: 1px solid #e0e7ff;
+            color: #555;
+            border: none;
+        }
+
+        .staff-judges-table tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .staff-judge-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        .staff-judge-status {
+            color: #059669;
+            background: #d1fae5;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        /* Enhanced Actions Section */
+        .staff-actions-section {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+        }
+
+        .staff-actions-section h2 {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .staff-actions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .staff-action-btn {
+            padding: 14px 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .staff-print-btn {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+        }
+
+        .staff-print-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4);
+            filter: brightness(1.05);
+        }
+
+        .staff-download-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .staff-download-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4);
+            filter: brightness(1.05);
+        }
+
+        /* Enhanced Toggle Button */
+        .staff-toggle-btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(107, 114, 128, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .staff-toggle-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(107, 114, 128, 0.4);
+            filter: brightness(1.05);
+        }
+
+        /* Global Judges Toggle Button */
+        #global-judges-toggle {
+            padding: 16px 32px;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 700;
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        #global-judges-toggle:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.5);
+            filter: brightness(1.1);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .staff-event-selection,
+            .staff-score-display,
+            .staff-judges-section,
+            .staff-actions-section {
+                padding: 20px;
+                margin-bottom: 20px;
+            }
+
+            .staff-score-display h2,
+            .staff-event-selection h2 {
+                font-size: 22px;
+            }
+
+            .staff-contestant-table th,
+            .staff-contestant-table td {
+                padding: 12px 8px;
+                font-size: 13px;
+            }
+
+            .staff-contestant-table th {
+                font-size: 11px;
+            }
+
+            .judge-scores table th,
+            .judge-scores table td {
+                padding: 10px 6px;
+                font-size: 12px;
+            }
+
+            .staff-actions-grid {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .staff-action-btn {
+                padding: 12px 16px;
+                font-size: 14px;
+            }
+
+            .staff-toggle-btn {
+                padding: 10px 20px;
+                font-size: 14px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .staff-contestant-table th,
+            .staff-contestant-table td {
+                padding: 8px 6px;
+                font-size: 12px;
+            }
+
+            .staff-rank {
+                font-size: 14px;
+            }
+
+            .staff-contestant-name {
+                font-size: 14px;
+            }
+
+            .staff-average-score {
+                font-size: 14px;
+                padding: 4px 8px;
+            }
+        }
+
+        /* Loading Animation */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .loading {
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        /* Enhanced No Data State */
+        .no-data-message {
+            text-align: center;
+            padding: 40px 20px;
+            color: #6b7280;
+            font-style: italic;
+        }
+
+        .no-data-message p {
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .no-data-icon {
+            font-size: 48px;
+            opacity: 0.5;
+            margin-bottom: 15px;
+        }
+
+        /* Professional Judges Grid */
+        .judges-grid {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 30px;
+            margin-top: 25px;
+            overflow-x: auto;
+            padding: 10px 20px;
+            justify-content: flex-start;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(59, 130, 246, 0.3) transparent;
+        }
+
+        .judges-grid::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        .judges-grid::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 3px;
+        }
+
+        .judges-grid::-webkit-scrollbar-thumb {
+            background: rgba(59, 130, 246, 0.3);
+            border-radius: 3px;
+        }
+
+        .judges-grid::-webkit-scrollbar-thumb:hover {
+            background: rgba(59, 130, 246, 0.5);
+        }
+
+        .judge-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border-radius: 16px;
+            padding: 20px 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            border: 2px solid rgba(59, 130, 246, 0.1);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            min-height: 90px;
+            min-width: 200px;
+            flex-shrink: 0;
+        }
+
+        .judge-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.15);
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+
+        .judge-avatar {
+            font-size: 40px;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            flex-shrink: 0;
+        }
+
+        .judge-info {
+            flex: 1;
+        }
+
+        .judge-name {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1f2937;
+            margin: 0 0 5px 0;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .judge-status {
+            display: inline-block;
+            padding: 4px 12px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .contestant-row {
+            background-color: var(--contestant-color);
+            color: white;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .judge-row-hidden {
+            display: none;
+            background: #f8fafc;
+        }
+
+        /* Print fixes: force visible text and clean table output */
+        @media print {
+            .staff-actions-section,
+            .staff-toggle-btn,
+            .toggle-btn,
+            .staff-event-selection,
+            #judges-container {
+                display: none !important;
+            }
+
+            .main h1,
+            h2,
+            h3,
+            h4,
+            th,
+            td,
+            span,
+            p,
+            strong,
+            div {
+                color: #000 !important;
+                -webkit-text-fill-color: #000 !important;
+                text-shadow: none !important;
+            }
+
+            .contestant-row,
+            .contestant-row td,
+            .staff-contestant-table tbody tr,
+            .judge-scores,
+            .judge-scores table,
+            .judge-scores th,
+            .judge-scores td {
+                background: #fff !important;
+                color: #000 !important;
+            }
+
+            .table-card,
+            .staff-contestant-table,
+            .judge-scores table {
+                border: 1px solid #000 !important;
+                box-shadow: none !important;
+            }
+
+            .judge-row-hidden {
+                display: table-row !important;
+            }
+
+            .judge-scores {
+                display: block !important;
+                border: 0 !important;
+                margin: 0 !important;
+                padding: 8px 0 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="header">
+            <div class="header-left">
+                <div class="profile">{{ current_user.name }} ({{ current_user.role | title }})</div>
+            </div>
+            <div class="header-center"></div>
+            <div class="header-right">
+                Smart Automated Tabulation System
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <a href="{{ url_for('logout') }}" class="logout">Logout</a>
+        </div>
+
+        <div class="main">
+            <h1>Staff Dashboard</h1>
+
+
+
+            {% if not voting_locked %}
+            <div class="staff-event-selection">
+                <h2>Select Event to View Scores</h2>
+                <form method="GET" action="{{ url_for('staff_dashboard') }}">
+                    <select name="event_id" onchange="this.form.submit()" class="form-select">
+                        <option value="">Select an Event</option>
+                        {% for event in events %}
+                            <option value="{{ event.id }}" {% if selected_event and selected_event.id == event.id %}selected{% endif %}>{{ event.title }} ({{ event.status }})</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+            {% endif %}
+
+            {% if not selected_event %}
+            <!-- No Event Selected Message -->
+            <div class="table-card">
+                {% if voting_locked %}
+                <div style="text-align: center; padding: 20px; background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%); border: 2px solid #fca5a5; border-radius: 12px; font-weight: 700; color: #b91c1c; margin-bottom: 20px; font-size: 16px;">
+                    Voting is locked.
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <h2>Please select an event to view scores.</h2>
+                    <p class="text-muted">Choose an event from the dropdown above to display contestant scores and rankings.</p>
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+                {% if voting_locked or event_voting_locked %}
+                <div style="text-align: center; padding: 20px; background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%); border: 2px solid #fca5a5; border-radius: 12px; font-weight: 700; color: #b91c1c; margin-bottom: 20px; font-size: 16px;">
+                    Voting is locked{% if event_voting_locked %} for this event{% endif %}.
+                </div>
+                {% else %}
+
+                <!-- Scores Display Card -->
+                <div class="table-card" data-event-title="{{ selected_event.title if selected_event else 'Selected Event' }}">
+                    <h2>Scores for {{ selected_event.title }}</h2>
+
+                    {% if awaiting_finalization %}
+                        <div class="staff-alert staff-alert-warning">
+                            <strong>⚠️ Partial scores shown (real-time monitoring mode)</strong>
+                        </div>
+                    {% endif %}
+
+                    <div style="overflow-x: auto;">
+                        <table class="table-card" style="margin: 0; box-shadow: none; border: none; padding: 0;">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Name</th>
+                                    <th>Team</th>
+                                    <th>Number</th>
+                                    <th>Average Score</th>
+                                    <th>Judge Scores</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for c in contestants %}
+                                    <tr class="contestant-row" style="--contestant-color: {{ c.color }};">
+                                        <td style="font-weight: 700; font-size: 16px;">{{ c.rank_label or loop.index }}</td>
+                                        <td style="font-weight: 600;">{{ c.name }}</td>
+                                        <td>{{ c.team_name }}</td>
+                                        <td style="font-weight: 600;">{{ c.contestant_number }}</td>
+                                        <td style="font-weight: 700; font-size: 16px;">
+                                            {% if c.average_score is not none %}
+                                                {{ "%.2f"|format(c.average_score) }}
+                                            {% else %}
+                                                <span style="color: #ffcc00;">⏳ Waiting...</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-info btn-sm toggle-btn js-toggle-scores" data-contestant-id="{{ c.id }}" id="toggle-{{ c.id }}">
+                                                View Scores
+                                            </button>
+                                        </td>
+
+                                    </tr>
+                                    <tr id="judge-row-{{ c.id }}" class="judge-row-hidden">
+
+                                        <td colspan="6" style="padding: 0;">
+                                            <div class="judge-scores" id="judge-scores-{{ c.id }}">
+                                                <h4 style="margin-bottom: 15px; color: #374151; font-weight: 700;">Detailed Judge Scores</h4>
+                                                <div style="overflow-x: auto;">
+                                                    <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                                                        <thead>
+                                                            <tr style="background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 100%); border-bottom: 2px solid #e0e7ff;">
+                                                                <th style="padding: 12px; text-align: left; font-weight: 700; color: #374151; min-width: 140px;">Judge's Name</th>
+                                                                {% for criterion in criteria %}
+                                                                <th style="padding: 12px; text-align: center; font-weight: 700; color: #374151; min-width: 80px;">{{ criterion.name }}</th>
+                                                                {% endfor %}
+                                                                <th style="padding: 12px; text-align: center; font-weight: 700; color: #374151; min-width: 80px;">Total</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {% for judge_id, score_data in c.judge_scores.items() %}
+                                                            <tr style="border-bottom: 1px solid #e5e7eb; transition: background 0.2s ease;">
+                                                                <td style="padding: 12px; font-weight: 600; color: #1f2937;">{{ score_data.judge_name }}</td>
+                                                                {% for criterion in criteria %}
+                                                                <td style="padding: 12px; text-align: center; font-weight: 700; color: #3b82f6; font-size: 14px;">
+                                                                    {{ score_data.criteria_scores.get(criterion.name, '-') }}
+                                                                </td>
+                                                                {% endfor %}
+                                                                <td style="padding: 12px; text-align: center; font-weight: 700; color: #10b981; font-size: 16px; background: #d1fae5; border-radius: 6px;">
+                                                                    {{ "%.2f"|format(score_data.total_score) }}
+                                                                </td>
+                                                            </tr>
+                                                            {% endfor %}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {% if all_judges_finalized %}
+                    <div style="text-align: center; margin-top: 20px;">
+                        <button class="staff-toggle-btn" onclick="toggleJudgesList()" id="judges-toggle-btn" style="margin: 0 auto;">
+                            Show Judges
+                        </button>
+                    </div>
+                    {% endif %}
+
+                    <div id="judges-container" class="staff-judges-section" style="display: none; margin: 20px auto; max-width: 600px;">
+                        <div class="staff-judges-header">
+                            <h3>Assigned Judges</h3>
+                        </div>
+                        <div class="staff-judges-list">
+                            {% if event_judges %}
+                                <div style="overflow-x: auto;">
+                                    <table class="staff-judges-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="min-width: 200px;">Judge Name</th>
+                                                <th style="text-align: center; min-width: 120px;">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for judge in event_judges %}
+                                            <tr>
+                                                <td style="font-weight: 600; color: #1f2937; font-size: 16px;">{{ judge.name }}</td>
+                                                <td style="text-align: center;">
+                                                    <span class="judge-status">Active Judge</span>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <p class="text-muted" style="text-align: center; font-style: italic; color: #6b7280; padding: 20px; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);">No judges assigned to this event yet.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="staff-actions-section">
+                    <h2>Actions</h2>
+                    <div class="staff-actions-grid">
+                        <button onclick="printTabulation()" class="staff-action-btn staff-print-btn">Print Tabulation</button>
+                        <a href="{{ url_for('download_txt', event_id=selected_event.id) }}" class="staff-action-btn staff-download-btn">Download Tabulation as .txt</a>
+                    </div>
+                </div>
+            {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+
+
+<script>
+function toggleJudgeScores(contestantId) {
+    const toggleBtn = document.getElementById('toggle-' + contestantId);
+    const judgeRow = document.getElementById('judge-row-' + contestantId);
+    const judgeScores = document.getElementById('judge-scores-' + contestantId);
+
+    // Check if the row is hidden using computed style (handles both inline style and CSS class)
+    const isHidden = judgeRow.style.display === 'none' || getComputedStyle(judgeRow).display === 'none';
+
+    if (isHidden) {
+        judgeRow.style.display = 'table-row';
+        judgeScores.classList.add('show');
+        toggleBtn.innerHTML = 'Hide Scores';
+        toggleBtn.classList.remove('btn-info');
+        toggleBtn.classList.add('btn-warning');
+    } else {
+        judgeRow.style.display = 'none';
+        judgeScores.classList.remove('show');
+        toggleBtn.innerHTML = 'View Scores';
+        toggleBtn.classList.remove('btn-warning');
+        toggleBtn.classList.add('btn-info');
+    }
+}
+
+
+
+function toggleJudgesList() {
+    const toggleBtn = document.getElementById('judges-toggle-btn');
+    const judgesContainer = document.getElementById('judges-container');
+
+    if (judgesContainer.style.display === 'none' || judgesContainer.style.display === '') {
+        judgesContainer.style.display = 'block';
+        toggleBtn.innerHTML = 'Hide Judges';
+    } else {
+        judgesContainer.style.display = 'none';
+        toggleBtn.innerHTML = 'Show Judges';
+    }
+}
+function printTabulation() {
+    const scoreCard = document.querySelector('.table-card');
+    if (!scoreCard) {
+        window.print();
+        return;
+    }
+
+    const printable = scoreCard.cloneNode(true);
+    printable.querySelectorAll('button, .toggle-btn, .staff-toggle-btn').forEach(function(el) {
+        el.remove();
+    });
+    printable.querySelectorAll('.judge-row-hidden').forEach(function(row) {
+        row.style.display = 'table-row';
+    });
+    printable.querySelectorAll('.judge-scores').forEach(function(section) {
+        section.style.display = 'block';
+    });
+
+    const printWindow = window.open('', '_blank', 'width=1200,height=900');
+    if (!printWindow) {
+        alert('Please allow pop-ups for this site to print tabulation.');
+        return;
+    }
+
+    const eventTitle = scoreCard.dataset.eventTitle || 'Selected Event';
+    const generatedAt = new Date().toLocaleString();
+
+    printWindow.document.open();
+    printWindow.document.write(
+        '<!DOCTYPE html>' +
+        '<html lang="en"><head><meta charset="UTF-8">' +
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
+        '<title>Tabulation Print - ' + eventTitle + '</title>' +
+        '<style>' +
+        '@page{size:auto;margin:12mm;}' +
+        '*{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact;}' +
+        'body{font-family:\"Segoe UI\",Arial,sans-serif;color:#111;margin:0;line-height:1.35;}' +
+        '.print-wrap{width:100%;}' +
+        'h1{font-size:22px;font-weight:700;margin:0 0 6px 0;letter-spacing:.2px;}' +
+        '.meta{margin:0 0 14px 0;font-size:12px;color:#444;}' +
+        '.meta strong{color:#111;}' +
+        '.table-card{border:none;padding:0;margin:0;box-shadow:none;background:#fff;}' +
+        '.table-card h2{font-size:16px;font-weight:700;margin:12px 0 10px 0;padding-bottom:6px;border-bottom:1px solid #d1d5db;color:#111;}' +
+        '.alert{border:1px solid #d1d5db;background:#f9fafb;padding:10px 12px;margin:10px 0 12px 0;border-radius:6px;font-size:12px;}' +
+        'table{width:100%;border-collapse:collapse;margin-top:8px;}' +
+        '.table-card > div > table.table-card{border-collapse:separate;border-spacing:0 12px;margin-top:10px;}' +
+        'thead{display:table-header-group;}' +
+        'tr{page-break-inside:avoid;break-inside:avoid;}' +
+        'th,td{border:1px solid #374151;padding:7px 8px;font-size:11px;color:#111;vertical-align:top;}' +
+        'th{font-weight:700;background:#f3f4f6;text-align:left;}' +
+        'tbody tr:nth-child(even){background:#fafafa;}' +
+        'table.table-card > tbody > tr.contestant-row > td{background:#fff;border-top:1.6px solid #111;border-bottom:1.6px solid #111;padding-top:14px;padding-bottom:14px;}' +
+        'table.table-card > tbody > tr.contestant-row > td:first-child{border-left:1.6px solid #111;}' +
+        'table.table-card > tbody > tr.contestant-row > td:last-child{border-right:1.6px solid #111;}' +
+        '.judge-scores{display:block;margin:8px 0 0 0;padding:8px 0 0 0;border-top:1px solid #d1d5db;}' +
+        '.judge-scores h4{font-size:12px;font-weight:700;margin:0 0 6px 0;color:#111;}' +
+        '.judge-scores table{margin-top:4px;}' +
+        '</style></head><body>' +
+        '<div class="print-wrap">' +
+        '<h1>Tabulation Results</h1>' +
+        '<p class="meta"><strong>Event:</strong> ' + eventTitle + '<br><strong>Generated:</strong> ' + generatedAt + '</p>' +
+        printable.outerHTML +
+        '</div></body></html>'
+    );
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(function() {
+        printWindow.print();
+        printWindow.close();
+    }, 300);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const toggleButtons = document.querySelectorAll('.js-toggle-scores');
+    toggleButtons.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            toggleJudgeScores(this.dataset.contestantId);
+        });
+    });
+});
+    </script>
+</body>
+</html>
+
+

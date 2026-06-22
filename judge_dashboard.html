@@ -1,0 +1,1166 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Judge Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .view-profile-btn {
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #1e293b;
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .view-profile-btn:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+        }
+
+        .contestant-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .profile-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 1200;
+        }
+
+        .profile-modal-overlay.active {
+            display: flex;
+        }
+
+        .profile-modal {
+            background: #ffffff;
+            border-radius: 14px;
+            width: min(640px, 100%);
+            max-height: 90vh;
+            overflow: auto;
+            box-shadow: 0 24px 48px rgba(15, 23, 42, 0.2);
+            border: 1px solid #e2e8f0;
+        }
+
+        .profile-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .profile-modal-header h3 {
+            margin: 0;
+            font-size: 18px;
+            color: #0f172a;
+        }
+
+        .profile-modal-close {
+            border: none;
+            background: #f1f5f9;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            line-height: 1;
+            font-size: 20px;
+            cursor: pointer;
+            color: #334155;
+        }
+
+        .profile-modal-content {
+            padding: 20px;
+            display: grid;
+            gap: 16px;
+        }
+
+        .profile-modal-top {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .profile-modal-avatar {
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #e2e8f0;
+            background: #f8fafc;
+        }
+
+        .profile-modal-avatar.default {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            color: #64748b;
+        }
+
+        .profile-meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .profile-meta-item {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+
+        .profile-meta-label {
+            display: block;
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 3px;
+        }
+
+        .profile-meta-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .profile-bio {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #1e293b;
+            white-space: pre-wrap;
+        }
+
+        .profile-modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            padding: 0 20px 20px;
+        }
+
+        .profile-modal-footer button {
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #0f172a;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        @media (max-width: 600px) {
+            .profile-modal-top {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .profile-meta-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .judge-progress-banner {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 16px;
+            padding: 14px 16px;
+            border-radius: 16px;
+            border: 1px solid #dbe3ef;
+            background: linear-gradient(135deg, #ffffff 0%, #f8fbff 100%);
+            box-shadow: 0 10px 22px rgba(15, 23, 42, 0.06);
+        }
+
+        .judge-progress-banner.is-complete {
+            border-color: #d8e4f8;
+            background: linear-gradient(135deg, #ffffff 0%, #f5f9ff 100%);
+        }
+
+        .judge-progress-header {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto auto;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .judge-progress-copy {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px 12px;
+        }
+
+        .judge-progress-body[hidden] {
+            display: none;
+        }
+
+        .judge-progress-summary {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.35;
+            color: #334155;
+            font-weight: 600;
+        }
+
+        .judge-progress-kicker {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #64748b;
+            white-space: nowrap;
+        }
+
+        .judge-progress-banner.is-complete .judge-progress-kicker {
+            color: #64748b;
+        }
+
+        .judge-progress-title {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #0f172a;
+        }
+
+        .judge-progress-banner.is-complete .judge-progress-title {
+            color: #0f172a;
+        }
+
+        .judge-progress-subtitle {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #475569;
+        }
+
+        .judge-progress-banner.is-complete .judge-progress-subtitle {
+            color: #475569;
+        }
+
+        .judge-progress-meter {
+            position: relative;
+            width: min(320px, 100%);
+            height: 8px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            overflow: hidden;
+        }
+
+        .judge-progress-fill {
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #f59e0b 0%, #f97316 100%);
+        }
+
+        .judge-progress-banner.is-complete .judge-progress-fill {
+            background: linear-gradient(90deg, #2563eb 0%, #0ea5e9 100%);
+        }
+
+        .judge-progress-count {
+            display: grid;
+            place-items: center;
+            min-width: 82px;
+            padding: 8px 10px;
+            border-radius: 12px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            text-align: center;
+        }
+
+        .judge-progress-count strong {
+            display: block;
+            font-size: 18px;
+            line-height: 1;
+            color: #0f172a;
+        }
+
+        .judge-progress-banner.is-complete .judge-progress-count strong {
+            color: #0f172a;
+        }
+
+        .judge-progress-count span {
+            display: block;
+            margin-top: 3px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #64748b;
+        }
+
+        .judge-progress-banner.is-complete .judge-progress-count span {
+            color: #64748b;
+        }
+
+        .judge-pending-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 2px;
+        }
+
+        .judge-progress-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        .judge-progress-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #0f172a;
+            border-radius: 999px;
+            padding: 7px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .judge-progress-toggle:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+        }
+
+        .judge-progress-toggle .toggle-icon {
+            font-size: 11px;
+            color: #64748b;
+        }
+
+        .judge-pending-wrap {
+            margin-top: 2px;
+        }
+
+        .judge-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 12px 6px 6px;
+            border-radius: 999px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            color: #0f172a;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+
+        .judge-pill::before {
+            content: attr(data-initial);
+            display: inline-grid;
+            place-items: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #fff7ed;
+            color: #c2410c;
+            font-size: 12px;
+            font-weight: 800;
+            box-shadow: inset 0 0 0 1px #fed7aa;
+        }
+
+        @media (max-width: 720px) {
+            .judge-progress-header {
+                grid-template-columns: 1fr;
+            }
+
+            .judge-progress-count {
+                min-width: 0;
+                width: 100%;
+            }
+
+            .judge-progress-actions {
+                justify-content: flex-start;
+            }
+
+            .judge-progress-copy {
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="header">
+            <div class="header-left">
+                <div class="profile">{{ current_user.name }} ({{ current_user.role | title }})</div>
+            </div>
+            <div class="header-center"></div>
+            <div class="header-right">
+                Smart Automated Tabulation System
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="links">
+            </div>
+            <a href="{{ url_for('logout') }}" class="logout">Logout</a>
+        </div>
+
+        <div class="main">
+            <h1>Judge Dashboard</h1>
+
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-success">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% if event_completed %}
+                <div style="text-align: center; padding: 20px; background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%); border: 2px solid #93c5fd; border-radius: 12px; font-weight: 700; color: #1e3a8a; margin-bottom: 20px; font-size: 16px;">
+                    This event is completed. You can view event description only.
+                </div>
+            {% endif %}
+
+            {% if (voting_locked or event_voting_locked) and not event_completed %}
+                <div style="text-align: center; padding: 20px; background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%); border: 2px solid #fca5a5; border-radius: 12px; font-weight: 700; color: #b91c1c; margin-bottom: 20px; font-size: 16px;">
+                    Voting is locked{% if event_voting_locked %} for this event{% endif %}.
+                </div>
+            {% else %}
+                {% if events and not selected_event %}
+                    <div class="event-selection-card">
+                        <h2>Select On-Going Event</h2>
+                        <form method="GET" action="{{ url_for('judge_dashboard') }}">
+                            <select name="event_id" onchange="this.form.submit()">
+                                <option value="">Select an Event</option>
+                                {% for event in events %}
+                                    <option value="{{ event.id }}">{{ event.title }}</option>
+                                {% endfor %}
+                            </select>
+                        </form>
+                    </div>
+                {% elif selected_event %}
+                {% else %}
+                    <div class="event-selection-card">
+                        <h2>No on-going events available</h2>
+                    </div>
+                {% endif %}
+
+                <div class="criteria-overview-card">
+                <div class="criteria-header">
+                    {% if selected_event %}
+                    <div class="dashboard-toggle-row">
+                        <div class="event-details-toggle-container">
+                            <button class="event-details-toggle-btn collapsed" id="event-details-toggle" type="button">
+                                <span class="toggle-icon">&#9654;</span>
+                                <span class="toggle-text">Show Event Details</span>
+                            </button>
+                        </div>
+                        <div class="criteria-toggle-container">
+                            <button class="criteria-toggle-btn collapsed" id="criteria-toggle" type="button">
+                                <span class="toggle-icon">&#9654;</span>
+                                <span class="toggle-text">Show Evaluation Criteria</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="event-details-in-criteria" id="event-details-list" style="display: none;">
+                        <div class="event-details-card">
+                            <div class="event-detail-grid">
+                                <!-- Event Title -->
+                                <div class="event-detail-item event-title-item">
+                                    <div class="event-icon-wrapper">
+                                        <span class="event-icon">&#127918;</span>
+                                    </div>
+                                    <div class="event-content">
+                                        <span class="event-detail-label">Event Title</span>
+                                        <span class="event-detail-value event-name">{{ selected_event.title }}</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Current Status -->
+                                <div class="event-detail-item event-status-item">
+                                    <div class="status-icon-wrapper">
+                                        <span class="status-icon">&#9889;</span>
+                                    </div>
+                                    <div class="event-content">
+                                        <span class="event-detail-label">Current Status</span>
+                                        <span class="status-badge status-{{ selected_event.status|lower }}">{{ selected_event.status }}</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Event Description -->
+                                <div class="event-detail-item event-description-item">
+                                    <div class="description-icon-wrapper">
+                                        <span class="description-icon">&#128221;</span>
+                                    </div>
+                                    <div class="event-content">
+                                        <span class="event-detail-label">Event Description</span>
+                                        <span class="event-detail-value event-description">{{ selected_event.description or "No description available for this event." }}</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Assigned Judges -->
+                                <div class="event-detail-item event-judges-item">
+                                    <div class="judges-icon-wrapper">
+                                        <span class="judges-icon">&#128101;</span>
+                                    </div>
+                                    <div class="event-content">
+                                        <span class="event-detail-label">Assigned Judges</span>
+                                        <span class="event-detail-value event-judges">
+                                            {% if selected_event.judges %}
+                                                <span class="judges-list">
+                                                {% for judge in selected_event.judges %}
+                                                    <span class="judge-tag">{{ judge.name }}</span>
+                                                {% endfor %}
+                                                </span>
+                                            {% else %}
+                                                <span class="no-judges-text">No judges assigned to this event.</span>
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% if selected_event %}
+                <div class="criteria-list" id="criteria-list" style="display: none;">
+                    {% for crit in criteria %}
+                        <div class="criterion-card" title="{{ crit.name }} - Weight: {{ crit.weight }}%">
+                            <div class="criterion-icon">&#127919;</div>
+                            <div class="criterion-content">
+                                <div class="criterion-name">{{ crit.name }}</div>
+                                <div class="criterion-weight-display">
+                                    <span class="weight-value">{{ crit.weight }}%</span>
+                                    <div class="weight-bar">
+                                        <div class="weight-fill" style="--width: {{ crit.weight }}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="criteria-summary" style="display: none;">
+                    <div class="summary-item">
+                        <span class="summary-label">Total Criteria:</span>
+                        <span class="summary-value">{{ criteria|length }}</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Total Score :</span>
+                        <span class="summary-value">100%</span>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            
+                {% if criteria %}
+                <div class="voting-container">
+<h2>Contestant Voting</h2>
+                    <div class="judge-progress-banner{% if not unfinalized_judges %} is-complete{% endif %}">
+                        {% set pending_count = unfinalized_judges|length %}
+                        <div class="judge-progress-header">
+                            <div class="judge-progress-copy">
+                                <span class="judge-progress-kicker">Submission Status</span>
+                                {% if pending_count > 0 %}
+                                    <p class="judge-progress-summary">{{ pending_count }} judge{{ 's' if pending_count != 1 else '' }} still pending</p>
+                                {% else %}
+                                    <p class="judge-progress-summary">All assigned judges have submitted their scores.</p>
+                                {% endif %}
+                            </div>
+                            <div class="judge-progress-count">
+                                <strong>{{ pending_count }}/{{ total_judges }}</strong>
+                                <span>Pending</span>
+                            </div>
+                            <div class="judge-progress-actions">
+                                <button class="judge-progress-toggle" id="pending-judges-toggle" type="button" aria-expanded="false" aria-controls="pending-judges-panel">
+                                    <span class="toggle-icon">&#9654;</span>
+                                    <span class="toggle-text">Show status details</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="judge-progress-body" id="pending-judges-panel" hidden>
+                            {% if pending_count > 0 %}
+                                <h3 class="judge-progress-title">{{ pending_count }} judge{{ 's' if pending_count != 1 else '' }} still pending</h3>
+                                <p class="judge-progress-subtitle">Waiting for the following judges to finalize their scores.</p>
+                                <div class="judge-progress-meter" aria-hidden="true">
+                                    <div class="judge-progress-fill" style="width: {{ ((pending_count / total_judges) * 100) if total_judges else 0 }}%;"></div>
+                                </div>
+                                <div class="judge-pending-wrap">
+                                    <div class="judge-pending-list">
+                                        {% for judge in unfinalized_judges %}
+                                            <span class="judge-pill" data-initial="{{ judge.name[:1]|upper }}">{{ judge.name }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% else %}
+                                <h3 class="judge-progress-title">All judges have submitted</h3>
+                                <p class="judge-progress-subtitle">Every assigned judge has finalized their votes for this event.</p>
+                                <div class="judge-progress-meter" aria-hidden="true">
+                                    <div class="judge-progress-fill" style="width: 100%;"></div>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="voting-grid">
+                        {% for c in contestants %}
+                            <div class="voting-panel {% if voting_locked %}locked{% endif %}" data-contestant-id="{{ c.id }}" style="--border-color: {{ c.color if c.color else '#e1e8ed' }};">
+                                <!-- Contestant Profile Header -->
+                                <div class="contestant-header" style="--background: {{ c.color if c.color else '#f0f6ff' }};" {% if not voting_locked and not event_voting_locked and not event_completed %}data-clickable="true"{% endif %}>
+                                    <div class="contestant-header-content">
+                                        <div class="contestant-info">
+                                            {% if c.picture %}
+                                                <img src="{{ url_for('uploaded_file', filename=c.picture) }}" alt="Profile Picture" class="contestant-avatar">
+                                            {% else %}
+                                                <div class="contestant-avatar default">&#128100;</div>
+                                            {% endif %}
+                                            <div class="contestant-details">
+                                                <h3>{{ c.name }}</h3>
+                                                <p>Contestant #{{ c.contestant_number }}</p>
+                                            </div>
+                                        </div>
+                                        <div class="contestant-actions">
+                                            <button
+                                                type="button"
+                                                class="view-profile-btn"
+                                                data-open-profile="true"
+                                                data-name="{{ c.name }}"
+                                                data-team="{{ c.team_name or 'No team available' }}"
+                                                data-number="{{ c.contestant_number }}"
+                                                data-bio="{{ c.motto or 'No description available.' }}"
+                                                data-image="{% if c.picture %}{{ url_for('uploaded_file', filename=c.picture) }}{% else %}{% endif %}"
+                                            >
+                                                View Profile
+                                            </button>
+                                            <div class="contestant-icon">&#127919;</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Voting Form -->
+                                <div class="criteria-container" data-contestant-id="{{ c.id }}">
+                                    <form class="criteria-form" method="POST" action="{{ url_for('vote') }}">
+                                        <input type="hidden" name="event_id" value="{{ selected_event.id }}">
+                                        <!-- Criteria Grid -->
+                                        <div class="criteria-grid">
+                                            {% for crit in criteria %}
+                                                <div class="criterion-item">
+                                                    <div class="criterion-header">
+                                                        <label for="score-{{ c.id }}-{{ crit.id }}" class="criterion-label">{{ crit.name }}</label>
+                                                        <span class="criterion-weight">{{ crit.weight }}%</span>
+    </div>
+    <input type="number" step="0.1" min="0" max="{{ crit.weight }}" name="score" class="criterion-input" placeholder="1 - {{ crit.weight }}" data-contestant="{{ c.id }}" data-criterion="{{ crit.id }}" data-crit="{{ crit.id }}" value="{{ c.votes.get(crit.id, '') or '' }}" {% if voting_locked or event_voting_locked or event_completed %}disabled{% endif %}>
+    <input type="hidden" name="contestant_id" value="{{ c.id }}">
+    <input type="hidden" name="criterion_id" value="{{ crit.id }}">
+
+
+
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+
+                                        <!-- Average Score -->
+                                        <div class="average-score" data-contestant-id="{{ c.id }}">Total Average: 0</div>
+
+                                        <!-- Submit Button -->
+                                        <button type="submit" class="submit-vote-btn btn-primary" {% if voting_locked or event_voting_locked or event_completed %}disabled{% endif %}>Submit Vote</button>
+                                    </form>
+                                </div>
+
+                                <!-- Collapsed State (Click to Vote) -->
+                                <div class="click-to-vote" data-contestant-id="{{ c.id }}" data-clickable="true">
+                                    <span style="color: #3b82f6; font-weight: 600; font-size: 13px;">Click to Vote -></span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Voting Controls -->
+                <div class="voting-controls">
+                    {% if event_completed %}
+                        <div class="voting-status-message">Event Completed - No further edits.</div>
+                    {% elif voting_complete %}
+                        <!-- Voting Complete: show either Submit or Edit depending on finalization state -->
+                        <div class="control-buttons">
+                            {% if vote_finalized %}
+                                <form method="POST" action="{{ url_for('unfinalize_vote') }}" onsubmit="return confirmEditVotesMode();">
+                                    <input type="hidden" name="event_id" value="{{ selected_event.id }}">
+                                    <button type="submit" class="edit-btn">Edit Votes</button>
+                                </form>
+                            {% else %}
+                                <form method="POST" action="{{ url_for('submit_vote') }}">
+                                    <input type="hidden" name="event_id" value="{{ selected_event.id }}">
+                                    <button type="submit" class="finalize-btn">Submit</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <!-- Voting in Progress: No buttons shown -->
+                        <div class="voting-status-message">Voting in progress. Finalize after completing all scores.</div>
+                    {% endif %}
+                </div>
+
+                <div class="profile-modal-overlay" id="profile-modal-overlay" aria-hidden="true">
+                    <div class="profile-modal" role="dialog" aria-modal="true" aria-label="Contestant Profile">
+                        <div class="profile-modal-header">
+                            <h3>Contestant Profile</h3>
+                            <button type="button" class="profile-modal-close" data-close-profile="true" aria-label="Close profile">&times;</button>
+                        </div>
+                        <div class="profile-modal-content">
+                            <div class="profile-modal-top">
+                                <img id="profile-modal-image" class="profile-modal-avatar" alt="Contestant profile image" style="display: none;">
+                                <div id="profile-modal-default-avatar" class="profile-modal-avatar default">&#128100;</div>
+                                <div>
+                                    <h3 id="profile-modal-name" style="margin: 0 0 6px; color: #0f172a;">Contestant</h3>
+                                    <div style="font-size: 13px; color: #64748b;">Profile details for judge reference</div>
+                                </div>
+                            </div>
+
+                            <div class="profile-meta-grid">
+                                <div class="profile-meta-item">
+                                    <span class="profile-meta-label">Team / Group</span>
+                                    <span class="profile-meta-value" id="profile-modal-team">N/A</span>
+                                </div>
+                                <div class="profile-meta-item">
+                                    <span class="profile-meta-label">Contestant Number</span>
+                                    <span class="profile-meta-value" id="profile-modal-number">N/A</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <span class="profile-meta-label" style="margin-bottom: 6px;">Short Description / Bio</span>
+                                <div class="profile-bio" id="profile-modal-bio">No description available.</div>
+                            </div>
+                        </div>
+                        <div class="profile-modal-footer">
+                            <button type="button" data-close-profile="true">Close</button>
+                        </div>
+                    </div>
+                </div>
+
+                <script>
+                    const votingPanels = Array.from(document.querySelectorAll('.voting-panel'));
+                    let activePanel = null;
+                    const profileModalOverlay = document.getElementById('profile-modal-overlay');
+                    const profileModalName = document.getElementById('profile-modal-name');
+                    const profileModalImage = document.getElementById('profile-modal-image');
+                    const profileModalDefaultAvatar = document.getElementById('profile-modal-default-avatar');
+                    const profileModalTeam = document.getElementById('profile-modal-team');
+                    const profileModalNumber = document.getElementById('profile-modal-number');
+                    const profileModalBio = document.getElementById('profile-modal-bio');
+
+                    function openProfileModal(profileData) {
+                        if (!profileModalOverlay) return;
+
+                        profileModalName.textContent = profileData.name || 'Contestant';
+                        profileModalTeam.textContent = profileData.team || 'No team available';
+                        profileModalNumber.textContent = profileData.number || 'N/A';
+                        profileModalBio.textContent = profileData.bio || 'No description available.';
+
+                        if (profileData.image) {
+                            profileModalImage.src = profileData.image;
+                            profileModalImage.style.display = 'block';
+                            profileModalDefaultAvatar.style.display = 'none';
+                        } else {
+                            profileModalImage.removeAttribute('src');
+                            profileModalImage.style.display = 'none';
+                            profileModalDefaultAvatar.style.display = 'flex';
+                        }
+
+                        profileModalOverlay.classList.add('active');
+                        document.body.style.overflow = 'hidden';
+                    }
+
+                    function closeProfileModal() {
+                        if (!profileModalOverlay) return;
+                        profileModalOverlay.classList.remove('active');
+                        document.body.style.overflow = '';
+                    }
+
+                    function isPanelLocked(panelElement) {
+                        const header = panelElement ? panelElement.querySelector('.contestant-header') : null;
+                        return !header || !header.getAttribute('data-clickable');
+                    }
+
+                    function getCompactPanelMaxHeight() {
+                        const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 800;
+                        return Math.max(260, Math.min(520, Math.floor(viewportHeight * 0.58)));
+                    }
+
+                    function collapseVotingPanel(panelElement) {
+                        if (!panelElement) return;
+
+                        const criteriaDiv = panelElement.querySelector('.criteria-container');
+                        const clickToVote = panelElement.querySelector('.click-to-vote');
+
+                        panelElement.classList.remove('panel-open');
+
+                        if (criteriaDiv) {
+                            const isAlreadyHidden = criteriaDiv.style.display === 'none' || window.getComputedStyle(criteriaDiv).display === 'none';
+                            criteriaDiv.classList.remove('expanded');
+                            criteriaDiv.style.maxHeight = '0px';
+                            criteriaDiv.style.overflowY = 'hidden';
+                            if (isAlreadyHidden) {
+                                criteriaDiv.style.display = 'none';
+                            } else {
+                                const onCollapseEnd = function(event) {
+                                    if (event.propertyName === 'max-height') {
+                                        criteriaDiv.style.display = 'none';
+                                        criteriaDiv.removeEventListener('transitionend', onCollapseEnd);
+                                    }
+                                };
+                                criteriaDiv.addEventListener('transitionend', onCollapseEnd);
+                            }
+                        }
+
+                        if (clickToVote) {
+                            clickToVote.style.display = '';
+                        }
+
+                        if (activePanel === panelElement) {
+                            activePanel = null;
+                        }
+                    }
+
+                    function expandVotingPanel(panelElement, shouldScroll = false) {
+                        if (!panelElement || isPanelLocked(panelElement)) return;
+
+                        if (activePanel && activePanel !== panelElement) {
+                            collapseVotingPanel(activePanel);
+                        }
+
+                        const criteriaDiv = panelElement.querySelector('.criteria-container');
+                        const clickToVote = panelElement.querySelector('.click-to-vote');
+
+                        panelElement.classList.add('panel-open');
+
+                        if (clickToVote) {
+                            clickToVote.style.display = 'none';
+                        }
+
+                        if (criteriaDiv) {
+                            criteriaDiv.style.display = 'block';
+                            criteriaDiv.classList.add('expanded');
+                            requestAnimationFrame(function() {
+                                const targetHeight = criteriaDiv.scrollHeight;
+                                const maxAllowedHeight = getCompactPanelMaxHeight();
+                                const boundedHeight = Math.min(targetHeight, maxAllowedHeight);
+                                criteriaDiv.style.maxHeight = boundedHeight + 'px';
+                                criteriaDiv.style.overflowY = targetHeight > boundedHeight ? 'auto' : 'hidden';
+                            });
+                        }
+
+                        activePanel = panelElement;
+
+                        if (shouldScroll) {
+                            panelElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                        }
+                    }
+
+                    function toggleVotingPanelForElement(panelElement) {
+                        if (!panelElement || isPanelLocked(panelElement)) return;
+                        if (activePanel === panelElement) {
+                            collapseVotingPanel(panelElement);
+                            return;
+                        }
+                        expandVotingPanel(panelElement);
+                    }
+
+                    votingPanels.forEach(function(panel) {
+                        const header = panel.querySelector('.contestant-header');
+                        const clickToVote = panel.querySelector('.click-to-vote');
+
+                        // Start in collapsed mode for a focused single-contestant flow.
+                        collapseVotingPanel(panel);
+
+                        if (!isPanelLocked(panel)) {
+                            if (header) {
+                                header.addEventListener('click', function(e) {
+                                    e.stopPropagation();
+                                    toggleVotingPanelForElement(panel);
+                                });
+                            }
+                            if (clickToVote) {
+                                clickToVote.addEventListener('click', function(e) {
+                                    e.stopPropagation();
+                                    toggleVotingPanelForElement(panel);
+                                });
+                            }
+                        }
+
+                        // Allow profile viewing even when panel is read-only/locked.
+                        panel.querySelectorAll('[data-open-profile="true"]').forEach(function(button) {
+                            button.addEventListener('click', function(e) {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                openProfileModal({
+                                    name: button.getAttribute('data-name'),
+                                    team: button.getAttribute('data-team'),
+                                    number: button.getAttribute('data-number'),
+                                    bio: button.getAttribute('data-bio'),
+                                    image: button.getAttribute('data-image')
+                                });
+                            });
+                        });
+                    });
+
+                    if (profileModalOverlay) {
+                        profileModalOverlay.addEventListener('click', function(e) {
+                            if (e.target === profileModalOverlay) {
+                                closeProfileModal();
+                            }
+                        });
+
+                        document.querySelectorAll('[data-close-profile="true"]').forEach(function(button) {
+                            button.addEventListener('click', function() {
+                                closeProfileModal();
+                            });
+                        });
+
+                        document.addEventListener('keydown', function(e) {
+                            if (e.key === 'Escape' && profileModalOverlay.classList.contains('active')) {
+                                closeProfileModal();
+                            }
+                        });
+                    }
+
+                    window.addEventListener('resize', function() {
+                        if (!activePanel) return;
+                        const criteriaDiv = activePanel.querySelector('.criteria-container');
+                        if (!criteriaDiv || !criteriaDiv.classList.contains('expanded')) return;
+                        const targetHeight = criteriaDiv.scrollHeight;
+                        const maxAllowedHeight = getCompactPanelMaxHeight();
+                        const boundedHeight = Math.min(targetHeight, maxAllowedHeight);
+                        criteriaDiv.style.maxHeight = boundedHeight + 'px';
+                        criteriaDiv.style.overflowY = targetHeight > boundedHeight ? 'auto' : 'hidden';
+                    });
+
+                    var criteriaData = JSON.parse('{{ criteria | tojson | safe }}');
+
+                    // Calculate average for a specific voting panel
+                    function calculateAverageForPanel(panelElement) {
+                        if (!panelElement) return;
+                        
+                        const contestantId = panelElement.getAttribute('data-contestant-id');
+                        var totalScore = 0;
+                        
+                        criteriaData.forEach(function(crit) {
+                            // Query only within this panel to avoid selecting from other panels
+                            var input = panelElement.querySelector('input[name="score"][data-contestant="' + contestantId + '"][data-criterion="' + crit.id + '"]');
+                            if (input) {
+                                var score = parseFloat(input.value) || 0;
+                                // Simply sum all scores - no weighting applied
+                                totalScore += score;
+                            }
+                        });
+                        
+                        var average = totalScore.toFixed(1);
+                        // Query only within this panel for the average display
+                        var averageDiv = panelElement.querySelector('.average-score');
+                        if (averageDiv) {
+                            averageDiv.textContent = 'Total Average: ' + average;
+                        }
+                    }
+
+                    function validatePanelSubmit(panelElement) {
+                        const inputs = panelElement.querySelectorAll('input[name="score"]:not([disabled])');
+                        const validScores = Array.from(inputs).filter(input => parseFloat(input.value) > 0).length;
+                        const submitBtn = panelElement.querySelector('.submit-vote-btn');
+                        if (submitBtn) {
+                            submitBtn.disabled = validScores === 0;
+                            if (validScores === 0) {
+                                submitBtn.textContent = 'Enter at least 1 score';
+                            } else {
+                                submitBtn.textContent = 'Submit Vote';
+                            }
+                        }
+                    }
+
+                    // Attach input listeners for average + validation
+                    document.querySelectorAll('input[name="score"]').forEach(function(input) {
+                        input.addEventListener('input', function() {
+                            var panelElement = this.closest('.voting-panel');
+                            if (panelElement) {
+                                calculateAverageForPanel(panelElement);
+                                validatePanelSubmit(panelElement);
+                            }
+                        });
+                    });
+                    // Initial validation
+                    document.querySelectorAll('.voting-panel').forEach(validatePanelSubmit);
+
+                    // Auto-open to next contestant after voting
+                    document.addEventListener('DOMContentLoaded', function() {
+                        // Calculate averages on page load for all panels
+                        document.querySelectorAll('.voting-panel').forEach(panel => {
+                            calculateAverageForPanel(panel);
+                        });
+
+                        initializePendingJudgesToggle();
+
+                        const urlParams = new URLSearchParams(window.location.search);
+                        const votedId = urlParams.get('voted');
+                        if (votedId) {
+                            const contestants = document.querySelectorAll('.voting-panel');
+                            let nextPanel = null;
+                            let found = false;
+
+                            // Find the panel that matches the voted ID and get the next one
+                            contestants.forEach((panel, index) => {
+                                if (panel.getAttribute('data-contestant-id') == votedId) {
+                                    found = true;
+                                    if (index + 1 < contestants.length) {
+                                        nextPanel = contestants[index + 1];
+                                    }
+                                }
+                            });
+
+                            if (nextPanel) {
+                                expandVotingPanel(nextPanel, true);
+                            }
+                        }
+
+                        // Initialize criteria toggle functionality
+                        initializeCriteriaToggle();
+
+                        // Initialize event details toggle functionality
+                        initializeEventDetailsToggle();
+                    });
+
+                    // Criteria Toggle Functionality
+                    function initializeCriteriaToggle() {
+                        const toggleBtn = document.getElementById('criteria-toggle');
+                        const criteriaList = document.getElementById('criteria-list');
+                        const criteriaSummary = document.querySelector('.criteria-summary');
+                        const toggleIcon = toggleBtn.querySelector('.toggle-icon');
+                        const toggleText = toggleBtn.querySelector('.toggle-text');
+
+                        if (!toggleBtn || !criteriaList || !criteriaSummary) {
+                            console.warn('Criteria toggle elements not found');
+                            return;
+                        }
+
+                        let isExpanded = false;
+
+                        toggleBtn.addEventListener('click', function() {
+                            isExpanded = !isExpanded;
+
+                            if (isExpanded) {
+                                // Show criteria
+                                criteriaList.style.display = 'grid';
+                                criteriaSummary.style.display = 'flex';
+                                // Add animation classes with delay
+                                setTimeout(() => {
+                                    criteriaList.classList.add('show');
+                                    criteriaSummary.classList.add('show');
+                                }, 50);
+                                toggleIcon.textContent = '\u25BC';
+                                toggleText.textContent = 'Hide Evaluation Criteria';
+                                toggleBtn.classList.remove('collapsed');
+                            } else {
+                                // Hide criteria
+                                criteriaList.classList.remove('show');
+                                criteriaSummary.classList.remove('show');
+                                // Hide after animation
+                                setTimeout(() => {
+                                    criteriaList.style.display = 'none';
+                                    criteriaSummary.style.display = 'none';
+                                }, 400);
+                                toggleIcon.textContent = '\u25B6';
+                                toggleText.textContent = 'Show Evaluation Criteria';
+                                toggleBtn.classList.add('collapsed');
+                            }
+                        });
+                    }
+
+                    function initializePendingJudgesToggle() {
+                        const toggleBtn = document.getElementById('pending-judges-toggle');
+                        const pendingPanel = document.getElementById('pending-judges-panel');
+
+                        if (!toggleBtn || !pendingPanel) {
+                            return;
+                        }
+
+                        const toggleIcon = toggleBtn.querySelector('.toggle-icon');
+                        const toggleText = toggleBtn.querySelector('.toggle-text');
+
+                        toggleBtn.addEventListener('click', function() {
+                            const isHidden = pendingPanel.hasAttribute('hidden');
+
+                            if (isHidden) {
+                                pendingPanel.removeAttribute('hidden');
+                                toggleBtn.setAttribute('aria-expanded', 'true');
+                                if (toggleIcon) toggleIcon.textContent = '\u25BC';
+                                if (toggleText) toggleText.textContent = 'Hide status details';
+                            } else {
+                                pendingPanel.setAttribute('hidden', '');
+                                toggleBtn.setAttribute('aria-expanded', 'false');
+                                if (toggleIcon) toggleIcon.textContent = '\u25B6';
+                                if (toggleText) toggleText.textContent = 'Show status details';
+                            }
+                        });
+                    }
+
+                    function confirmEditVotesMode() {
+                        return window.confirm('You are about to enter Edit Votes mode. This will let you modify your previously submitted scores. Do you want to continue?');
+                    }
+
+                    // Event Details Toggle Functionality
+                    function initializeEventDetailsToggle() {
+                        const toggleBtn = document.getElementById('event-details-toggle');
+                        const eventDetailsList = document.getElementById('event-details-list');
+                        const toggleIcon = toggleBtn.querySelector('.toggle-icon');
+                        const toggleText = toggleBtn.querySelector('.toggle-text');
+
+                        if (!toggleBtn || !eventDetailsList) {
+                            console.warn('Event details toggle elements not found');
+                            return;
+                        }
+
+                        let isExpanded = false;
+
+                        toggleBtn.addEventListener('click', function() {
+                            isExpanded = !isExpanded;
+
+                            if (isExpanded) {
+                                // Show event details
+                                eventDetailsList.style.display = 'flex';
+                                // Add animation class with delay
+                                setTimeout(() => {
+                                    eventDetailsList.classList.add('show');
+                                }, 50);
+                                toggleIcon.textContent = '\u25BC';
+                                toggleText.textContent = 'Hide Event Details';
+                                toggleBtn.classList.remove('collapsed');
+                            } else {
+                                // Hide event details
+                                eventDetailsList.classList.remove('show');
+                                // Hide after animation
+                                setTimeout(() => {
+                                    eventDetailsList.style.display = 'none';
+                                }, 400);
+                                toggleIcon.textContent = '\u25B6';
+                                toggleText.textContent = 'Show Event Details';
+                                toggleBtn.classList.add('collapsed');
+                            }
+                        });
+                    }
+                </script>
+
+            {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>
